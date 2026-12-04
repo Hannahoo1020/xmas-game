@@ -1,0 +1,1067 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>聖誕禮物爭奪戰</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@500;700;900&display=swap" rel="stylesheet">
+<script src="https://unpkg.com/peerjs@1.5.5/dist/peerjs.min.js"></script>
+<script src="https://unpkg.com/qrcode-generator@1.4.4/qrcode.js"></script>
+<style>
+/* ===== 視覺設定：想換顏色、字體，改這裡就好 ===== */
+:root{
+  --pine:#0f3d2e;      /* 背景：松綠 */
+  --pine-2:#16503c;    /* 卡片底色 */
+  --pine-3:#1e6249;    /* 卡片亮面 */
+  --cream:#fff6e5;     /* 主要文字 */
+  --red:#d7263d;       /* 強調色：聖誕紅 */
+  --gold:#f6c453;      /* 點綴：金色 */
+  --muted:#a9c7b8;     /* 次要文字 */
+}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;min-height:100%}
+body{background:radial-gradient(ellipse at top,#1b5a44 0%,var(--pine) 60%,#0a2c21 100%) fixed;color:var(--cream);
+  font:17px/1.5 "Noto Sans TC",system-ui,sans-serif;overflow-x:hidden;-webkit-user-select:none;user-select:none}
+h1,h2,h3{margin:0;line-height:1.1;font-weight:900;text-wrap:balance}
+button{font:inherit;cursor:pointer;border:0;border-radius:16px;min-height:48px;padding:12px 24px;font-weight:700;color:inherit}
+button:disabled{opacity:.4;cursor:default}
+button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+.btn{background:var(--red);color:#fff;box-shadow:0 4px 0 #8e1525}
+.btn:active{transform:translateY(3px);box-shadow:0 1px 0 #8e1525}
+.btn.ghost{background:transparent;color:var(--cream);box-shadow:inset 0 0 0 2px var(--muted)}
+.btn.gold{background:var(--gold);color:#3a2a00;box-shadow:0 4px 0 #a37a12}
+.muted{color:var(--muted)}
+#snow{position:fixed;inset:0;pointer-events:none;z-index:0}
+#snow i{position:absolute;top:-10px;width:6px;height:6px;border-radius:50%;background:#fff;opacity:.6;animation:fall linear infinite}
+@keyframes fall{to{transform:translate(30px,105vh)}}
+@media(prefers-reduced-motion:reduce){#snow{display:none}}
+main{position:relative;z-index:1}
+
+/* 頭貼 */
+.av{width:44px;height:44px;border-radius:50%;flex:none;object-fit:cover;display:inline-grid;place-items:center;box-shadow:0 0 0 3px rgba(255,255,255,.85)}
+.av svg{width:74%;height:74%}
+.av.lg{width:120px;height:120px;box-shadow:0 0 0 5px #fff}
+.av.md{width:72px;height:72px}
+.av.sm{width:32px;height:32px;box-shadow:0 0 0 2px rgba(255,255,255,.85)}
+.av.out{filter:grayscale(1);opacity:.35}
+
+/* ===== 主畫面（投影機） ===== */
+.host{min-height:100vh;padding:clamp(16px,2.4vw,40px);display:flex;flex-direction:column;gap:18px}
+.topbar{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}
+.logo{font-size:clamp(22px,2.4vw,34px);font-weight:900}
+.logo b{color:var(--gold)}
+.room-chip{background:var(--pine-2);border-radius:999px;padding:6px 18px;font-weight:700}
+.room-chip b{color:var(--gold);letter-spacing:.1em}
+.home{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:clamp(18px,2.4vw,40px);flex:1;align-items:start}
+.join-card{background:var(--cream);color:#1d2b24;border-radius:24px;padding:18px;text-align:center;box-shadow:0 10px 0 rgba(0,0,0,.25)}
+.join-card svg{width:100%;height:auto;display:block}
+.join-card .code{font-size:clamp(34px,3.6vw,52px);font-weight:900;letter-spacing:.12em;color:var(--red);line-height:1}
+.join-card p{margin:6px 0 4px;font-weight:700;font-size:15px}
+.join-card small{display:block;color:#56685f;word-break:break-all;font-size:12px}
+.section-t{font-size:clamp(20px,1.8vw,26px);margin:0 0 10px;display:flex;gap:10px;align-items:baseline}
+.section-t small{font-size:15px;color:var(--muted);font-weight:500}
+.ggrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.gcard{background:var(--pine-2);border-radius:18px;padding:14px 16px;text-align:left;display:flex;flex-direction:column;gap:4px;min-height:104px;box-shadow:inset 0 -4px 0 rgba(0,0,0,.18)}
+.gcard:hover:not(:disabled){background:var(--pine-3)}
+.gcard b{font-size:clamp(18px,1.6vw,22px);font-weight:900}
+.gcard span{font-size:14px;color:var(--muted);font-weight:500;line-height:1.35}
+.gcard.rand{background:var(--red);color:#fff}
+.gcard.rand span{color:#ffd9de}
+.tag{display:inline-block;font-size:12px;font-weight:700;border-radius:999px;padding:1px 10px;background:rgba(0,0,0,.25);color:var(--cream);align-self:flex-start}
+.plist{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:20px}
+.pcard{background:var(--pine-2);border-radius:16px;padding:10px 12px;display:flex;align-items:center;gap:10px;font-weight:700}
+.pcard .nm{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pcard .sc{color:var(--gold);font-weight:900}
+.pcard.off{opacity:.4}
+.crown{font-size:11px;background:var(--gold);color:#3a2a00;border-radius:999px;padding:0 8px;font-weight:900;margin-left:4px;vertical-align:2px}
+.empty{border:2px dashed #2f6b54;border-radius:16px;padding:10px 12px;color:var(--muted);font-size:15px;display:flex;align-items:center;min-height:64px}
+.hint{color:var(--muted);font-size:15px;margin-top:10px}
+.note{background:#5a1a22;border-radius:14px;padding:10px 16px;font-size:14px;margin-top:12px}
+
+.center{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:18px}
+.big-title{font-size:clamp(46px,6.6vw,100px)}
+.rule{font-size:clamp(20px,2.1vw,30px);max-width:30em;margin:0}
+.count{font-size:clamp(110px,18vw,240px);font-weight:900;color:var(--gold);line-height:1}
+.vs{display:flex;align-items:center;gap:clamp(20px,4vw,60px);font-size:clamp(26px,3vw,42px);font-weight:900}
+.vs>div{display:flex;flex-direction:column;align-items:center;gap:10px}
+.vs em{font-style:normal;color:var(--gold);font-size:1.4em}
+.timer{font-size:28px;font-weight:900;color:var(--gold)}
+
+/* 麋鹿賽道 */
+.track{flex:1;display:flex;flex-direction:column;gap:8px;justify-content:center}
+.lane{position:relative;height:clamp(52px,8.5vh,80px);background:linear-gradient(90deg,rgba(255,255,255,.06),rgba(255,255,255,.12));border-radius:14px;overflow:hidden}
+.lane::after{content:"";position:absolute;right:6%;top:0;bottom:0;width:10px;background:repeating-linear-gradient(0deg,#fff 0 10px,var(--red) 10px 20px)}
+.runner{position:absolute;top:50%;left:0;transform:translateY(-50%);display:flex;align-items:center;gap:8px;transition:left .12s linear;white-space:nowrap}
+.runner svg.deer{width:clamp(46px,7vh,68px);height:clamp(46px,7vh,68px);flex:none}
+.runner span{font-weight:900;font-size:clamp(15px,2vh,21px);text-shadow:0 2px 0 rgba(0,0,0,.4)}
+.runner em{font-style:normal;color:var(--gold);font-weight:900}
+
+/* 畫布遊戲 */
+.cv-wrap{flex:1;display:flex;align-items:center;justify-content:center}
+.cv-wrap canvas{width:min(100%,calc(70vh * 1000 / 560));height:auto;aspect-ratio:1000/560;border-radius:18px;background:#0b2e22}
+.chips{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.chip{display:flex;align-items:center;gap:8px;background:var(--pine-2);border-radius:999px;padding:4px 14px 4px 4px;font-weight:700}
+.chip b{color:var(--gold)}
+
+/* 聖誕老人說 */
+.order{font-size:clamp(44px,6.4vw,96px);font-weight:900;line-height:1.15}
+.order .who{display:block;font-size:.5em;color:var(--muted)}
+.bar{width:min(760px,90%);height:16px;border-radius:999px;background:rgba(255,255,255,.12);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--gold);transform-origin:left;animation:shrink linear forwards}
+@keyframes shrink{from{transform:scaleX(1)}to{transform:scaleX(0)}}
+.avrow{display:flex;flex-wrap:wrap;gap:14px;justify-content:center}
+.avrow>div{display:flex;flex-direction:column;align-items:center;gap:6px;font-weight:700;font-size:16px}
+.verdict{font-size:clamp(26px,3vw,40px);font-weight:900;color:var(--gold)}
+
+/* 題目遊戲 */
+.qbox{background:var(--cream);color:#1d2b24;border-radius:28px;padding:clamp(24px,4vw,56px);width:min(1100px,100%);box-shadow:0 12px 0 rgba(0,0,0,.25)}
+.qbox .q{font-size:clamp(32px,4.4vw,64px);font-weight:900;line-height:1.25}
+.qbox .a{margin-top:20px;font-size:clamp(24px,3vw,42px);font-weight:900;color:var(--red)}
+
+/* 排行榜 */
+.board{width:min(900px,100%);display:flex;flex-direction:column;gap:8px}
+.row{display:grid;grid-template-columns:44px 44px minmax(0,1fr) auto auto;align-items:center;gap:14px;background:var(--pine-2);border-radius:16px;padding:8px 18px;font-size:clamp(18px,1.9vw,25px);font-weight:700}
+.row .rank{font-weight:900;color:var(--muted)}
+.row:first-child{background:var(--gold);color:#3a2a00}
+.row:first-child .rank{color:#3a2a00}
+.row .gain{color:var(--gold);font-weight:900}
+.row:first-child .gain{color:var(--red)}
+.row .total{font-weight:900;text-align:right;min-width:3em}
+.toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);background:var(--gold);color:#3a2a00;font-weight:900;font-size:24px;padding:10px 28px;border-radius:999px;z-index:5}
+
+/* ===== 手機手把 ===== */
+.pad{min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;padding:16px;gap:14px;touch-action:manipulation}
+.pad header{display:flex;align-items:center;gap:10px;font-weight:700}
+.pad .stage{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:18px}
+.pad input[type=text]{font:inherit;font-size:20px;width:100%;max-width:320px;padding:14px 16px;border-radius:14px;border:0;text-align:center;-webkit-user-select:text;user-select:text}
+.pad .msg{font-size:24px;font-weight:900;white-space:pre-line;margin:0}
+.pad .wide{width:100%;max-width:340px}
+.avpick{display:flex;flex-direction:column;align-items:center;gap:12px}
+.avbtns{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+.avbtns label,.avbtns button{font-size:15px;min-height:44px;padding:8px 16px;border-radius:12px;background:var(--pine-2);font-weight:700;cursor:pointer;display:inline-flex;align-items:center}
+.tap{width:min(78vw,340px);aspect-ratio:1;border-radius:50%;font-size:56px;font-weight:900;color:#fff;
+  background:radial-gradient(circle at 35% 30%,#ff6b7d,var(--red) 60%,#8e1525);box-shadow:0 12px 0 #6b0f1c,0 20px 40px rgba(0,0,0,.35)}
+.tap:active{transform:translateY(8px);box-shadow:0 4px 0 #6b0f1c}
+.lr{display:grid;grid-template-columns:1fr 1fr;gap:14px;width:100%;flex:1;max-height:60vh}
+.lr button{font-size:64px;border-radius:28px;background:var(--pine-3);box-shadow:0 8px 0 #0a2c21;touch-action:none}
+.lr button.on{background:var(--red);transform:translateY(6px);box-shadow:0 2px 0 #0a2c21}
+.colors{display:grid;grid-template-columns:1fr 1fr;gap:14px;width:100%;flex:1;max-height:64vh}
+.colors button{font-size:44px;font-weight:900;color:#fff;border-radius:28px;box-shadow:0 8px 0 rgba(0,0,0,.35);text-shadow:0 2px 0 rgba(0,0,0,.3)}
+.menu{display:flex;flex-direction:column;gap:10px;width:100%;max-width:400px}
+.menu button{background:var(--pine-2);text-align:left;font-size:19px;display:flex;justify-content:space-between;align-items:center}
+.menu button.rand{background:var(--red);color:#fff}
+.menu button small{font-size:13px;color:var(--muted);font-weight:500}
+.award{display:grid;grid-template-columns:1fr 1fr;gap:8px;width:100%;max-width:400px}
+.award button{background:var(--pine-2);display:flex;align-items:center;gap:8px;font-size:16px;padding:8px 10px}
+.medal{font-size:68px;font-weight:900;color:var(--gold);line-height:1}
+
+@media(max-width:900px){.home{grid-template-columns:minmax(0,1fr)}.ggrid,.plist{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+</head>
+<body>
+<div id="snow" aria-hidden="true"></div>
+
+<!-- 麋鹿狂奔用的麋鹿圖：用 color 控制身體顏色 -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="deer" viewBox="0 0 64 64">
+    <path d="M38 10c-2-6 2-8 3-4 1-4 5-3 3 2 3-2 5 1 1 3M50 10c2-6 6-5 4-1 3-2 5 1 1 3-1 2-3 2-5 2" stroke="#8a5a2b" stroke-width="3" fill="none" stroke-linecap="round"/>
+    <ellipse cx="26" cy="38" rx="18" ry="11" fill="currentColor"/>
+    <rect x="12" y="44" width="5" height="14" rx="2" fill="currentColor"/>
+    <rect x="34" y="44" width="5" height="14" rx="2" fill="currentColor"/>
+    <path d="M38 34l6-12" stroke="currentColor" stroke-width="9" stroke-linecap="round"/>
+    <circle cx="47" cy="20" r="9" fill="currentColor"/>
+    <circle cx="49" cy="18" r="2" fill="#1d2b24"/>
+    <circle cx="56" cy="22" r="4" fill="#ff2d3f"/>
+  </symbol>
+</svg>
+
+<main id="app"></main>
+
+<script>
+{
+/* =========================================================
+   遊戲設定：這一區最常改
+   ========================================================= */
+const CONFIG = {
+  title: '聖誕禮物爭奪戰',
+  maxPlayers: 8,
+  points: [10, 8, 6, 5, 4, 3, 2, 1],   // 全員遊戲：第 1～8 名拿的分數
+  duelPoints: [8, 3],                  // 雙人對決：贏家、輸家拿的分數
+  quizPoint: 3,                        // 題目遊戲：主控每按一次「加分」給幾分
+  colors: ['#ff5a5f','#ffc93c','#4cc9f0','#b388ff','#ff8fab','#7ae582','#ff9f1c','#9aa5b1'],
+  reindeer: { finishTaps: 80, timeLimit: 40 },   // 麋鹿狂奔：點幾下到終點、最多幾秒
+  catchGifts: { timeLimit: 45 },                 // 接禮物：幾秒
+  santaSays: { rounds: 12, startWindow: 3.0, minWindow: 1.4 }, // 聖誕老人說：最多幾回合、作答秒數
+  stairs: { timeLimit: 90 }                      // 聖誕老人下樓梯：最多幾秒
+};
+
+/* =========================================================
+   題目遊戲（不用手機操作，畫面出題、大家口頭搶答）
+   填法：questions 裡每一題寫 { q: '題目', a: '答案' }，沒有答案可以不寫 a
+   還沒填題目的遊戲，首頁會顯示「待設定」，也不會被隨機抽到
+   ========================================================= */
+const QUIZ_GAMES = [
+  { id: 'quiz1', title: '題目遊戲 1', rule: '看大螢幕的題目，口頭搶答！', questions: [] },
+  { id: 'quiz2', title: '題目遊戲 2', rule: '看大螢幕的題目，口頭搶答！', questions: [] },
+  { id: 'quiz3', title: '題目遊戲 3', rule: '看大螢幕的題目，口頭搶答！', questions: [] }
+];
+
+/* 預設頭貼剪影：麋鹿、聖誕老人、薑餅人 */
+const SIL = {
+  deer: `<path d="M22 22c-6-4-8-10-6-16M17 11l-7-1M42 22c6-4 8-10 6-16M47 11l7-1" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round"/><ellipse cx="17" cy="29" rx="7" ry="4" transform="rotate(-25 17 29)"/><ellipse cx="47" cy="29" rx="7" ry="4" transform="rotate(25 47 29)"/><ellipse cx="32" cy="37" rx="13" ry="16"/><circle cx="32" cy="53" r="6"/>`,
+  santa: `<path d="M14 25 L34 5 Q44 4 50 14 L50 25 Z"/><circle cx="52" cy="16" r="5"/><rect x="11" y="23" width="42" height="8" rx="4"/><circle cx="32" cy="38" r="10" opacity=".6"/><path d="M17 36 Q20 62 32 60 Q44 62 47 36 Q40 46 32 45 Q24 46 17 36Z"/>`,
+  ginger: `<circle cx="32" cy="15" r="10"/><path d="M21 27h22l11 8-4 6-8-4v9l8 13-6 4-12-12-12 12-6-4 8-13v-9l-8 4-4-6z"/>`
+};
+const SIL_KEYS = Object.keys(SIL);
+const COLOR_KEYS = [
+  {k: 'red', n: '紅', c: '#e63946'}, {k: 'green', n: '綠', c: '#2fbf71'},
+  {k: 'blue', n: '藍', c: '#3a86ff'}, {k: 'yellow', n: '黃', c: '#f2b705'}
+];
+
+const $app = document.getElementById('app');
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const shuffle = a => { const b = [...a]; for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; } return b; };
+const okPhoto = s => typeof s === 'string' && s.length < 300000 && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(s);
+const PREFIX = 'hannah-xmas-';
+const roomFromUrl = new URLSearchParams(location.search).get('room');
+
+function avHTML(p, cls = '') {
+  if (p.photo) return `<img class="av ${cls}" src="${p.photo}" alt="">`;
+  return `<span class="av ${cls}" style="background:${p.color || '#c0392b'}"><svg viewBox="0 0 64 64" fill="#fff">${SIL[p.kind] || SIL.deer}</svg></span>`;
+}
+
+/* 飄雪 */
+document.getElementById('snow').innerHTML = Array.from({length: 40}, () =>
+  `<i style="left:${Math.random()*100}%;animation-duration:${6+Math.random()*8}s;animation-delay:-${Math.random()*14}s;transform:scale(${.4+Math.random()})"></i>`).join('');
+
+if (roomFromUrl) startController(roomFromUrl.toUpperCase()); else startHost();
+
+/* =========================================================
+   主畫面（投影機那台電腦）
+   ========================================================= */
+function startHost() {
+  const players = new Map();         // key = 名字（斷線用同一個名字重連，分數和頭貼都會保留）
+  let peer, code, screen = 'home', current = null, leaderName = null, lastGame = null;
+  let duelQueue = [];                 // 下樓梯還沒輪到的人
+
+  const list = () => [...players.values()];
+  const send = (p, msg) => { if (p && p.conn && p.conn.open) p.conn.send(msg); };
+  const sendAll = msg => list().forEach(p => send(p, msg));
+  const render = html => { $app.innerHTML = `<div class="host">${html}</div>`; };
+  const chip = () => `<div class="room-chip">房間 <b>${code}</b></div>`;
+  const leader = () => players.get(leaderName);
+
+  /* ---------- 畫布工具：把頭貼畫進 canvas ---------- */
+  const imgCache = {};
+  function avImg(p) {
+    const key = p.photo ? 'photo:' + p.name : 'sil:' + (p.kind || 'deer');
+    if (!imgCache[key] || imgCache[key].src0 !== (p.photo || p.kind)) {
+      const img = new Image();
+      img.src = p.photo || 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="#fff">${SIL[p.kind] || SIL.deer}</svg>`);
+      img.src0 = p.photo || p.kind;
+      imgCache[key] = img;
+    }
+    return imgCache[key];
+  }
+  function drawAv(g, p, x, y, r) {
+    g.save();
+    g.beginPath(); g.arc(x, y, r + 3, 0, Math.PI * 2); g.fillStyle = '#fff'; g.fill();
+    g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fillStyle = p.color; g.fill(); g.clip();
+    const img = avImg(p);
+    if (img.complete && img.naturalWidth) {
+      if (p.photo) g.drawImage(img, x - r, y - r, r * 2, r * 2);
+      else g.drawImage(img, x - r * .74, y - r * .74, r * 1.48, r * 1.48);
+    }
+    g.restore();
+  }
+  function setupCanvas(W, H) {
+    const cv = document.getElementById('cv');
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    cv.width = W * dpr; cv.height = H * dpr;
+    const g = cv.getContext('2d'); g.scale(dpr, dpr);
+    return g;
+  }
+  function loop(step) {          // step(dt) 回傳 false 就停
+    let last = performance.now(), id = 0, alive = true;
+    const f = now => {
+      if (!alive) return;
+      const dt = Math.min((now - last) / 1000, 0.05); last = now;
+      if (step(dt) === false) { alive = false; return; }
+      id = requestAnimationFrame(f);
+    };
+    id = requestAnimationFrame(f);
+    return () => { alive = false; cancelAnimationFrame(id); };
+  }
+
+  /* =========================================================
+     遊戲清單：kind = all（全員）/ duel（雙人對決）/ quiz（題目）
+     ========================================================= */
+  const GAMES = [
+    /* ---------- 1. 麋鹿狂奔 ---------- */
+    {
+      id: 'reindeer', kind: 'all', title: '麋鹿狂奔', desc: '狂點手機衝向終點',
+      rule: '狂點手機上的紅色按鈕，讓你的麋鹿衝向終點！',
+      start(ctx) {
+        const {finishTaps, timeLimit} = CONFIG.reindeer;
+        const ps = ctx.players;
+        const st = {taps: {}, done: [], left: timeLimit, over: false};
+        ps.forEach(p => st.taps[p.name] = 0);
+        ctx.sendPlayers({view: 'tap', label: '衝！'});
+        const draw = () => {
+          if (st.over) return;
+          const lanes = ps.map(p => {
+            const pct = Math.min(st.taps[p.name] / finishTaps, 1) * 80;
+            const place = st.done.indexOf(p.name);
+            return `<div class="lane"><div class="runner" style="left:${pct}%">
+              <svg class="deer" style="color:${p.color}"><use href="#deer"/></svg>${avHTML(p, 'sm')}
+              <span>${esc(p.name)} ${place >= 0 ? `<em>第 ${place + 1} 名</em>` : ''}</span></div></div>`;
+          }).join('');
+          ctx.render(`<div class="topbar"><h2>麋鹿狂奔</h2><div class="timer">剩 ${st.left} 秒</div></div><div class="track">${lanes}</div>`);
+        };
+        let raf = 0;
+        const redraw = () => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; draw(); }); };
+        const finish = () => {
+          if (st.over) return;
+          st.over = true; clearInterval(clock);
+          const rest = ps.map(p => p.name).filter(n => !st.done.includes(n)).sort((a, b) => st.taps[b] - st.taps[a]);
+          ctx.finish([...st.done, ...rest]);
+        };
+        const clock = setInterval(() => { st.left--; redraw(); if (st.left <= 0) finish(); }, 1000);
+        draw();
+        return {
+          input(p, msg) {
+            if (st.over || msg.t !== 'tap' || st.done.includes(p.name)) return;
+            st.taps[p.name]++;
+            if (st.taps[p.name] >= finishTaps) {
+              st.done.push(p.name);
+              ctx.send(p, {view: 'msg', text: `抵達終點！第 ${st.done.length} 名`});
+              if (st.done.length === ps.length) finish();
+            }
+            redraw();
+          },
+          bot(p) { if (Math.random() < .6) this.input(p, {t: 'tap'}); },
+          stop() { st.over = true; clearInterval(clock); }
+        };
+      }
+    },
+
+    /* ---------- 2. 接禮物 ---------- */
+    {
+      id: 'catch', kind: 'all', title: '接禮物', desc: '左右移動雪橇，接禮物、閃煤炭',
+      rule: '按住手機的 ◀ ▶ 移動雪橇。禮物 +1、金星 +3、煤炭 −2！',
+      start(ctx) {
+        const W = 1000, H = 560, SY = 470, SW = 90, ps = ctx.players;
+        const st = {t: CONFIG.catchGifts.timeLimit, items: [], score: {}, x: {}, dir: {}, spawn: 0, over: false, pops: []};
+        ps.forEach((p, i) => { st.score[p.name] = 0; st.x[p.name] = (i + .5) * W / ps.length; st.dir[p.name] = 0; });
+        ctx.sendPlayers({view: 'lr'});
+        ctx.render(`<div class="topbar"><h2>接禮物</h2><div class="timer" id="tm"></div></div>
+          <div class="cv-wrap"><canvas id="cv"></canvas></div><div class="chips" id="chips"></div>`);
+        const g = setupCanvas(W, H), tm = document.getElementById('tm'), chips = document.getElementById('chips');
+        let chipT = 0;
+        const drawChips = () => {
+          chips.innerHTML = [...ps].sort((a, b) => st.score[b.name] - st.score[a.name])
+            .map(p => `<div class="chip">${avHTML(p, 'sm')}${esc(p.name)} <b>${st.score[p.name]}</b></div>`).join('');
+        };
+        drawChips();
+        const stopLoop = loop(dt => {
+          if (st.over) return false;
+          st.t -= dt;
+          if (st.t <= 0) { end(); return false; }
+          // 生成掉落物
+          st.spawn -= dt;
+          if (st.spawn <= 0) {
+            st.spawn = Math.max(.18, .45 - ps.length * .03);
+            const r = Math.random();
+            st.items.push({x: 30 + Math.random() * (W - 60), y: -30, v: 170 + Math.random() * 170,
+              type: r < .07 ? 'star' : r < .27 ? 'coal' : 'gift', hue: pick(['#e63946','#3a86ff','#f2b705','#b388ff','#2fbf71'])});
+          }
+          ps.forEach(p => { st.x[p.name] = Math.max(SW / 2, Math.min(W - SW / 2, st.x[p.name] + st.dir[p.name] * 520 * dt)); });
+          // 掉落與碰撞
+          for (const it of st.items) {
+            it.y += it.v * dt;
+            if (!it.gone && it.y >= SY - 22 && it.y <= SY + 10) {
+              let best = null, bd = 1e9;
+              ps.forEach(p => { const d = Math.abs(st.x[p.name] - it.x); if (d < SW / 2 + 14 && d < bd) { bd = d; best = p; } });
+              if (best) {
+                const v = it.type === 'star' ? 3 : it.type === 'coal' ? -2 : 1;
+                st.score[best.name] += v; it.gone = true;
+                st.pops.push({x: it.x, y: SY - 50, t: .8, txt: (v > 0 ? '+' : '') + v, c: v > 0 ? '#f6c453' : '#ff6b6b'});
+              }
+            }
+          }
+          st.items = st.items.filter(it => !it.gone && it.y < H + 40);
+          // 畫面
+          g.clearRect(0, 0, W, H);
+          g.fillStyle = '#e8f1ee'; g.fillRect(0, SY + 36, W, H - SY - 36);
+          for (const it of st.items) drawItem(g, it);
+          ps.forEach(p => drawSled(g, p, st.x[p.name]));
+          st.pops.forEach(pp => { pp.t -= dt; pp.y -= 40 * dt; g.globalAlpha = Math.max(pp.t, 0); g.fillStyle = pp.c; g.font = '900 30px "Noto Sans TC"'; g.textAlign = 'center'; g.fillText(pp.txt, pp.x, pp.y); g.globalAlpha = 1; });
+          st.pops = st.pops.filter(pp => pp.t > 0);
+          tm.textContent = `剩 ${Math.ceil(st.t)} 秒`;
+          chipT -= dt; if (chipT <= 0) { chipT = .3; drawChips(); }
+        });
+        function drawItem(g, it) {
+          if (it.type === 'coal') {
+            g.fillStyle = '#2b2b2b'; g.beginPath(); g.arc(it.x, it.y, 16, 0, 7); g.fill();
+            g.fillStyle = '#555'; g.beginPath(); g.arc(it.x - 5, it.y - 5, 5, 0, 7); g.fill();
+          } else if (it.type === 'star') {
+            g.fillStyle = '#f6c453'; g.beginPath();
+            for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? 9 : 22; g.lineTo(it.x + Math.cos(a) * r, it.y + Math.sin(a) * r); }
+            g.fill();
+          } else {
+            g.fillStyle = it.hue; g.fillRect(it.x - 18, it.y - 18, 36, 36);
+            g.fillStyle = '#fff6e5'; g.fillRect(it.x - 4, it.y - 18, 8, 36); g.fillRect(it.x - 18, it.y - 4, 36, 8);
+          }
+        }
+        function drawSled(g, p, x) {
+          g.fillStyle = '#c1121f'; g.beginPath(); g.roundRect(x - SW / 2, SY - 6, SW, 26, 8); g.fill();
+          g.strokeStyle = '#f6c453'; g.lineWidth = 4; g.beginPath(); g.moveTo(x - SW / 2, SY + 30); g.lineTo(x + SW / 2 + 6, SY + 30); g.quadraticCurveTo(x + SW / 2 + 16, SY + 30, x + SW / 2 + 12, SY + 18); g.stroke();
+          drawAv(g, p, x, SY - 26, 22);
+          g.fillStyle = '#1d4b3a'; g.font = '900 16px "Noto Sans TC"'; g.textAlign = 'center'; g.fillText(p.name, x, SY + 58);
+        }
+        function end() {
+          if (st.over) return; st.over = true; stopLoop();
+          ctx.finish([...ps].sort((a, b) => st.score[b.name] - st.score[a.name]).map(p => p.name));
+        }
+        return {
+          input(p, msg) { if (msg.t === 'dir') st.dir[p.name] = Math.sign(+msg.d || 0); },
+          bot(p) {
+            const target = st.items.filter(it => it.type !== 'coal' && it.y < SY).sort((a, b) => b.y - a.y)[0];
+            const d = target ? target.x - st.x[p.name] : 0;
+            st.dir[p.name] = Math.random() < .2 ? 0 : Math.abs(d) > 20 ? Math.sign(d) : 0;
+          },
+          stop() { st.over = true; stopLoop(); }
+        };
+      }
+    },
+
+    /* ---------- 3. 聖誕老人說 ---------- */
+    {
+      id: 'santa', kind: 'all', title: '聖誕老人說', desc: '聽指令按顏色，按錯出局',
+      rule: '只有「聖誕老人說」開頭的指令才要按！沒說就不能按，按錯或沒按都出局。',
+      start(ctx) {
+        const C = CONFIG.santaSays, ps = ctx.players;
+        const st = {alive: ps.map(p => p.name), out: [], rt: {}, round: 0, ans: {}, phase: '', over: false, timer: 0};
+        ps.forEach(p => st.rt[p.name] = 0);
+        const P = n => players.get(n);
+        function nextRound() {
+          if (st.over) return;
+          const keepGoing = ps.length > 1 ? st.alive.length > 1 : st.alive.length > 0;
+          if (!keepGoing || st.round >= C.rounds) return end();
+          st.round++;
+          st.says = Math.random() < .7;
+          st.target = pick(COLOR_KEYS);
+          st.ink = st.round > 4 && Math.random() < .5 ? pick(COLOR_KEYS.filter(c => c.k !== st.target.k)) : st.target;
+          st.win = Math.max(C.minWindow, C.startWindow - (st.round - 1) * .15);
+          st.ans = {}; st.phase = 'ask'; st.t0 = performance.now();
+          st.alive.forEach(n => ctx.send(P(n), {view: 'colors'}));
+          st.out.flat().forEach(n => ctx.send(P(n), {view: 'msg', text: '你出局了\n看大螢幕繼續加油！'}));
+          ctx.render(`<div class="topbar"><h2>聖誕老人說・第 ${st.round} 回合</h2><div class="timer">剩 ${st.alive.length} 人</div></div>
+            <div class="center"><div class="order">${st.says ? '<span class="who">🎅 聖誕老人說：</span>' : '<span class="who">&nbsp;</span>'}按<span style="color:${st.ink.c}">${st.target.n}色</span>！</div>
+            <div class="bar"><i style="animation-duration:${st.win}s"></i></div>
+            <div class="avrow">${st.alive.map(n => `<div>${avHTML(P(n), 'md')}${esc(n)}</div>`).join('')}</div></div>`);
+          st.timer = setTimeout(reveal, st.win * 1000);
+        }
+        function reveal() {
+          if (st.over) return;
+          st.phase = 'reveal';
+          const outs = st.alive.filter(n => { const a = st.ans[n]; return st.says ? !(a && a.k === st.target.k) : !!a; });
+          let verdict;
+          if (outs.length && outs.length === st.alive.length && st.alive.length > 1) verdict = '全員失誤！這回合不算 😆';
+          else {
+            st.alive = st.alive.filter(n => !outs.includes(n));
+            if (outs.length) st.out.push(outs);
+            verdict = outs.length ? `${outs.map(esc).join('、')} 出局！` : '全員過關！';
+          }
+          if (st.says) st.alive.forEach(n => { if (st.ans[n]) st.rt[n] += st.ans[n].t; });
+          st.alive.forEach(n => ctx.send(P(n), {view: 'msg', text: '過關！準備下一回合'}));
+          outs.filter(n => !st.alive.includes(n)).forEach(n => ctx.send(P(n), {view: 'msg', text: '出局了 😢'}));
+          const ans = st.says ? `正確答案：按${st.target.n}色` : '沒有說「聖誕老人說」，不能按！';
+          ctx.render(`<div class="topbar"><h2>聖誕老人說・第 ${st.round} 回合</h2><div class="timer">剩 ${st.alive.length} 人</div></div>
+            <div class="center"><p class="rule">${ans}</p><div class="verdict">${verdict}</div>
+            <div class="avrow">${ps.map(p => `<div>${avHTML(p, 'md' + (st.alive.includes(p.name) ? '' : ' out'))}${esc(p.name)}</div>`).join('')}</div></div>`);
+          st.timer = setTimeout(nextRound, 2200);
+        }
+        function end() {
+          if (st.over) return; st.over = true; clearTimeout(st.timer);
+          const surv = [...st.alive].sort((a, b) => st.rt[a] - st.rt[b]);
+          const outs = [...st.out].reverse().flatMap(gr => [...gr].sort((a, b) => st.rt[a] - st.rt[b]));
+          ctx.finish([...surv, ...outs]);
+        }
+        nextRound();
+        return {
+          input(p, msg) {
+            if (st.phase !== 'ask' || msg.t !== 'color' || !st.alive.includes(p.name) || st.ans[p.name]) return;
+            if (!COLOR_KEYS.some(c => c.k === msg.k)) return;
+            st.ans[p.name] = {k: msg.k, t: (performance.now() - st.t0) / 1000};
+            ctx.send(p, {view: 'msg', text: '已送出，等結果…'});
+          },
+          bot(p) {
+            if (st.phase !== 'ask' || st.ans[p.name] || !st.alive.includes(p.name)) return;
+            if ((performance.now() - st.t0) / 1000 < .4 + Math.random() * 1.5) return;
+            const smart = Math.random() < .85;
+            if (st.says) this.input(p, {t: 'color', k: smart ? st.target.k : pick(COLOR_KEYS).k});
+            else if (!smart && Math.random() < .3) this.input(p, {t: 'color', k: st.target.k});
+          },
+          stop() { st.over = true; clearTimeout(st.timer); }
+        };
+      }
+    },
+
+    /* ---------- 4. 聖誕老人下樓梯（雙人對決） ---------- */
+    {
+      id: 'stairs', kind: 'duel', title: '聖誕老人下樓梯', desc: '兩人對決，往下跳別撞刺',
+      rule: '按住 ◀ ▶ 移動，一直往下踩樓梯。尖刺樓梯和天花板會扣血，掉下去或沒血就輸！',
+      start(ctx) {
+        const W = 1000, H = 560, WW = 400, X0 = [40, 560], TOP = 26;
+        const ps = ctx.players;
+        let seed = Math.floor(Math.random() * 1e9);
+        const rng = () => { seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t ^= t + Math.imul(t ^ t >>> 7, 61 | t); return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+        const tpl = [];   // 兩邊樓梯一模一樣，比較公平
+        const platAt = i => { while (tpl.length <= i) tpl.push(tpl.length === 0 ? {x: WW / 2 - 50, w: 100, spike: false} : {x: 10 + rng() * (WW - 110), w: 90, spike: rng() < .22}); return tpl[i]; };
+        const st = {over: false, t: 0, limit: CONFIG.stairs.timeLimit};
+        const side = ps.map((p, k) => ({p, k, plats: [], next: 0, x: WW / 2, y: 0, vy: 0, on: null, skip: -1, hp: 10, floor: 0, alive: true, dir: 0, landed: new Set(), hurt: 0}));
+        side.forEach(s => {
+          for (let y = 200; y < H + 80; y += 80) s.plats.push({i: s.next, y, ...platAt(s.next++)});
+          s.y = 200; s.on = 0; s.landed.add(0);
+        });
+        ctx.sendPlayers({view: 'lr'});
+        ctx.render(`<div class="topbar"><h2>聖誕老人下樓梯</h2><div class="timer" id="tm"></div></div>
+          <div class="cv-wrap"><canvas id="cv"></canvas></div>`);
+        const g = setupCanvas(W, H), tm = document.getElementById('tm');
+        const stopLoop = loop(dt => {
+          if (st.over) return false;
+          st.t += dt;
+          const speed = Math.min(70 + st.t * 2.4, 190);
+          side.forEach(s => step(s, dt, speed));
+          const dead = side.filter(s => !s.alive);
+          if (dead.length || st.t >= st.limit) { end(); return false; }
+          draw();
+          tm.textContent = `剩 ${Math.max(0, Math.ceil(st.limit - st.t))} 秒`;
+        });
+        function step(s, dt, speed) {
+          if (!s.alive) return;
+          s.hurt = Math.max(0, s.hurt - dt);
+          s.plats.forEach(pl => pl.y -= speed * dt);
+          s.plats = s.plats.filter(pl => pl.y > -20);
+          while (s.plats[s.plats.length - 1].y < H + 40) { const last = s.plats[s.plats.length - 1]; s.plats.push({i: s.next, y: last.y + 80, ...platAt(s.next++)}); }
+          s.x = Math.max(14, Math.min(WW - 14, s.x + s.dir * 230 * dt));
+          if (s.on !== null) {
+            const pl = s.plats.find(q => q.i === s.on);
+            if (!pl || s.x < pl.x - 12 || s.x > pl.x + pl.w + 12) { s.on = null; s.vy = 0; }
+            else s.y = pl.y;
+          }
+          if (s.on === null) {
+            s.vy = Math.min(s.vy + 1100 * dt, 620);
+            const ny = s.y + s.vy * dt;
+            for (const pl of s.plats) {
+              if (pl.i === s.skip) continue;
+              if (s.y <= pl.y + 2 && ny >= pl.y && s.x >= pl.x - 12 && s.x <= pl.x + pl.w + 12) {
+                s.on = pl.i; s.vy = 0; s.y = pl.y;
+                if (!s.landed.has(pl.i)) {
+                  s.landed.add(pl.i); s.floor++;
+                  if (pl.spike) { s.hp -= 4; s.hurt = .4; } else s.hp = Math.min(10, s.hp + 1);
+                }
+                break;
+              }
+            }
+            if (s.on === null) s.y = ny;
+          }
+          if (s.y - 34 < TOP) { s.hp -= 4; s.hurt = .4; s.skip = s.on; s.on = null; s.vy = 160; s.y = TOP + 44; }
+          if (s.y > H + 40) s.hp = 0;
+          if (s.hp <= 0) { s.hp = 0; s.alive = false; }
+        }
+        function draw() {
+          g.clearRect(0, 0, W, H);
+          side.forEach(s => {
+            const ox = X0[s.k];
+            g.save(); g.translate(ox, 0);
+            g.fillStyle = '#123c2e'; g.fillRect(0, 0, WW, H);
+            g.beginPath(); g.rect(0, 0, WW, H); g.clip();
+            // 天花板尖刺
+            g.fillStyle = '#cfd8dc';
+            for (let x = 0; x < WW; x += 20) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x + 10, TOP); g.lineTo(x + 20, 0); g.fill(); }
+            s.plats.forEach(pl => {
+              if (pl.spike) {
+                g.fillStyle = '#7b8a8f'; g.fillRect(pl.x, pl.y, pl.w, 10);
+                g.fillStyle = '#e63946';
+                for (let x = pl.x; x < pl.x + pl.w; x += 15) { g.beginPath(); g.moveTo(x, pl.y); g.lineTo(x + 7.5, pl.y - 12); g.lineTo(x + 15, pl.y); g.fill(); }
+              } else {
+                g.fillStyle = '#fff6e5'; g.fillRect(pl.x, pl.y, pl.w, 10);
+                g.fillStyle = '#d7263d'; for (let x = pl.x; x < pl.x + pl.w; x += 20) g.fillRect(x, pl.y, 10, 10);
+              }
+            });
+            // 角色：紅衣身體＋頭貼
+            if (s.alive) {
+              g.globalAlpha = s.hurt > 0 && Math.floor(s.hurt * 20) % 2 ? .4 : 1;
+              g.fillStyle = '#c1121f'; g.beginPath(); g.roundRect(s.x - 12, s.y - 18, 24, 18, 6); g.fill();
+              g.fillStyle = '#fff'; g.fillRect(s.x - 12, s.y - 4, 24, 4);
+              drawAv(g, s.p, s.x, s.y - 30, 14);
+              g.globalAlpha = 1;
+            }
+            // 下方資訊列：頭貼、名字、樓層、血量
+            const HY = H - 44;
+            g.fillStyle = 'rgba(10,44,33,.9)'; g.fillRect(0, HY, WW, 44);
+            drawAv(g, s.p, 26, HY + 22, 15);
+            g.fillStyle = '#fff6e5'; g.font = '900 18px "Noto Sans TC"'; g.textAlign = 'left';
+            g.fillText(s.p.name, 50, HY + 29);
+            g.fillStyle = '#f6c453'; g.textAlign = 'right'; g.fillText(`${s.floor} 樓`, WW - 10, HY + 29);
+            for (let i = 0; i < 10; i++) { g.fillStyle = i < s.hp ? '#ff5a5f' : 'rgba(255,255,255,.18)'; g.fillRect(170 + i * 14, HY + 16, 11, 12); }
+            if (!s.alive) { g.fillStyle = 'rgba(0,0,0,.55)'; g.fillRect(0, 0, WW, H); g.fillStyle = '#fff'; g.textAlign = 'center'; g.font = '900 40px "Noto Sans TC"'; g.fillText('倒下了', WW / 2, H / 2); }
+            g.restore();
+          });
+          g.fillStyle = '#f6c453'; g.font = '900 44px "Noto Sans TC"'; g.textAlign = 'center';
+          g.fillText('VS', W / 2, H / 2 + 14);
+        }
+        function end() {
+          if (st.over) return; st.over = true; stopLoop();
+          const [a, b] = side;
+          let winner;
+          if (a.alive !== b.alive) winner = a.alive ? a : b;
+          else if (a.floor !== b.floor) winner = a.floor > b.floor ? a : b;
+          else winner = a.hp >= b.hp ? a : b;
+          const loser = winner === a ? b : a;
+          ctx.finish([winner.p.name, loser.p.name]);
+        }
+        return {
+          input(p, msg) { const s = side.find(q => q.p === p); if (s && msg.t === 'dir') s.dir = Math.sign(+msg.d || 0); },
+          bot(p) {
+            const s = side.find(q => q.p === p); if (!s) return;
+            const below = s.plats.filter(pl => pl.y > s.y + 4 && !pl.spike).sort((x, y) => x.y - y.y)[0];
+            if (s.on !== null && s.y < 150 && below) { const c = below.x + below.w / 2; s.dir = Math.sign(c - s.x) || 1; return; }
+            if (s.on !== null && Math.random() < .03) { s.dir = Math.random() < .5 ? -1 : 1; return; }
+            if (s.on === null && below) { const c = below.x + below.w / 2; s.dir = Math.abs(c - s.x) > 12 ? Math.sign(c - s.x) : 0; return; }
+            if (Math.random() < .05) s.dir = 0;
+          },
+          stop() { st.over = true; stopLoop(); }
+        };
+      }
+    },
+
+    /* ---------- 5～7. 題目遊戲（題目寫在最上面的 QUIZ_GAMES） ---------- */
+    ...QUIZ_GAMES.map(qg => ({
+      id: qg.id, kind: 'quiz', title: qg.title, desc: qg.questions.length ? `${qg.questions.length} 題・口頭搶答` : '待設定',
+      rule: qg.rule, questions: qg.questions,
+      start(ctx) {
+        let i = 0, shown = false;
+        const draw = () => {
+          const q = qg.questions[i];
+          ctx.render(`<div class="topbar"><h2>${esc(qg.title)}</h2><div class="timer">第 ${i + 1} / ${qg.questions.length} 題</div></div>
+            <div class="center"><div class="qbox"><div class="q">${esc(q.q)}</div>${shown && q.a ? `<div class="a">答案：${esc(q.a)}</div>` : ''}</div>
+            <div class="chips">${[...list()].sort((a, b) => b.score - a.score).map(p => `<div class="chip">${avHTML(p, 'sm')}${esc(p.name)} <b>${p.score}</b></div>`).join('')}</div></div>`);
+          const L = leader();
+          list().forEach(p => ctx.send(p, p === L
+            ? {view: 'quizctl', n: i + 1, total: qg.questions.length, hasAns: !!q.a, shown, players: list().map(x => ({name: x.name, color: x.color, kind: x.kind, photo: x.photo})), point: CONFIG.quizPoint}
+            : {view: 'msg', text: '看大螢幕的題目\n大聲搶答！'}));
+        };
+        draw();
+        return {
+          input(p, msg) {
+            if (p !== leader() || msg.t !== 'quiz') return;
+            if (msg.a === 'reveal') { shown = true; draw(); }
+            else if (msg.a === 'next') { if (i < qg.questions.length - 1) { i++; shown = false; draw(); } else goHome(); }
+            else if (msg.a === 'award') {
+              const w = players.get(msg.name);
+              if (w) { w.score += CONFIG.quizPoint; draw(); toast(`${w.name} +${CONFIG.quizPoint} 分！`); }
+            }
+            else if (msg.a === 'home') goHome();
+          },
+          stop() {}
+        };
+      }
+    }))
+  ];
+
+  const isReady = g => g.kind === 'quiz' ? g.questions.length > 0 : g.kind === 'duel' ? players.size >= 2 : players.size >= 1;
+
+  function toast(text) {
+    const t = document.createElement('div'); t.className = 'toast'; t.textContent = text;
+    document.body.appendChild(t); setTimeout(() => t.remove(), 1600);
+  }
+
+  /* ---------- 房間與連線 ---------- */
+  function newCode() {
+    const abc = 'ABCDEFGHJKMNPQRSTUVWXYZ';
+    return Array.from({length: 4}, () => abc[Math.floor(Math.random() * abc.length)]).join('');
+  }
+  function openRoom() {
+    code = newCode();
+    peer = new Peer(PREFIX + code);
+    peer.on('open', showHome);
+    peer.on('error', err => {
+      if (err.type === 'unavailable-id') { peer.destroy(); openRoom(); return; }
+      if (err.type === 'peer-unavailable') return;
+      render(`<div class="center"><h1>連線伺服器出問題了</h1><p class="rule">${esc(err.type || err)}</p><button class="btn" id="retry">重試</button></div>`);
+      document.getElementById('retry').onclick = () => { peer.destroy(); openRoom(); };
+    });
+    peer.on('connection', conn => {
+      conn.on('data', msg => onData(conn, msg));
+      conn.on('close', () => {
+        const p = list().find(x => x.conn === conn);
+        if (!p) return;
+        p.online = false; p.conn = null;
+        if (p.name === leaderName) pickLeader();
+        if (screen === 'home') showHome();
+      });
+    });
+  }
+
+  /* 心跳檢查：手機每 3 秒回報一次，超過 10 秒沒消息就當作離線（主控會自動交給下一個人） */
+  setInterval(() => {
+    let changed = false;
+    list().forEach(p => {
+      if (p.bot || !p.online || Date.now() - (p.seen || 0) < 10000) return;
+      p.online = false; p.conn = null; changed = true;
+    });
+    if (!changed) return;
+    pickLeader();
+    if (screen === 'home') showHome();
+  }, 3000);
+
+  function pickLeader() {
+    const cur = leader();
+    if (cur && cur.online && !cur.bot) return;
+    const next = list().find(p => p.online && !p.bot);
+    leaderName = next ? next.name : null;
+    if (screen === 'home') pushHomeToPhones();
+  }
+
+  function onData(conn, msg) {
+    if (!msg || typeof msg !== 'object') return;
+    if (msg.t === 'join') {
+      const name = String(msg.name || '').trim().slice(0, 10);
+      if (!name) return;
+      let p = players.get(name);
+      if (!p) {
+        if (players.size >= CONFIG.maxPlayers) { conn.send({view: 'msg', text: '房間已經滿了 😢'}); return; }
+        if (screen !== 'home') { conn.send({view: 'msg', text: '這局進行中\n等回到首頁就能加入，重新整理試試'}); return; }
+        p = {name, score: 0, color: CONFIG.colors[players.size % CONFIG.colors.length]};
+        players.set(name, p);
+      } else if (p.online && p.conn && p.conn !== conn) {
+        conn.send({view: 'msg', text: `「${name}」這個名字已經有人用了\n換個名字吧`}); return;
+      }
+      p.kind = SIL[msg.kind] ? msg.kind : (p.kind || pick(SIL_KEYS));
+      p.photo = okPhoto(msg.photo) ? msg.photo : null;
+      p.conn = conn; p.online = true; p.seen = Date.now();
+      conn.send({view: 'hello', name: p.name, color: p.color, kind: p.kind, photo: p.photo});
+      pickLeader();
+      if (screen === 'home') showHome();
+      else if (screen === 'playing' && current && current.players.includes(p)) conn.send(current.lastView || {view: 'msg', text: '回到遊戲了！'});
+      else conn.send({view: 'msg', text: '看大螢幕，馬上就好～'});
+      return;
+    }
+    const p = list().find(x => x.conn === conn);
+    if (!p) return;
+    p.seen = Date.now();
+    if (msg.t === 'ping') return;
+    if (p.name === leaderName) {
+      if (msg.t === 'menu' && screen === 'home') return chooseGame(msg.id);
+      if (msg.t === 'nav') {
+        if (msg.to === 'home' && (screen === 'results' || screen === 'final')) return goHome();
+        if (msg.to === 'final' && screen === 'home') return final();
+        if (msg.to === 'reset' && screen === 'final') { list().forEach(q => q.score = 0); duelQueue = []; return goHome(); }
+      }
+    }
+    if (current && screen === 'playing') current.ctl.input(p, msg);
+  }
+
+  /* ---------- 首頁 ---------- */
+  function pushHomeToPhones() {
+    const L = leader();
+    list().forEach(p => {
+      if (p === L) send(p, {view: 'menu', games: GAMES.map(g => ({id: g.id, title: g.title, desc: g.desc, ready: isReady(g)})), hasScore: list().some(q => q.score > 0)});
+      else send(p, {view: 'msg', text: L ? `請等待 ${L.name} 操作` : '等待主控加入…'});
+    });
+  }
+
+  function showHome() {
+    screen = 'home';
+    const url = location.origin + location.pathname + '?room=' + code;
+    const qr = qrcode(0, 'M'); qr.addData(url); qr.make();
+    const cards = list().map(p => `<div class="pcard ${p.online ? '' : 'off'}">${avHTML(p)}<span class="nm">${esc(p.name)}${p.name === leaderName ? '<span class="crown">主控</span>' : ''}</span><span class="sc">${p.score}</span></div>`).join('');
+    const empties = Array.from({length: Math.max(0, 4 - players.size)}, () => `<div class="empty">等待加入…</div>`).join('');
+    const games = [`<button class="gcard rand" data-g="random" ${players.size ? '' : 'disabled'}><span class="tag">🎲</span><b>隨機遊戲</b><span>交給命運決定</span></button>`,
+      ...GAMES.map(g => `<button class="gcard" data-g="${g.id}" ${isReady(g) ? '' : 'disabled'}>
+        <span class="tag">${g.kind === 'all' ? '全員' : g.kind === 'duel' ? '雙人對決' : '題目'}</span><b>${esc(g.title)}</b><span>${esc(g.kind === 'duel' && players.size < 2 ? '需要 2 人以上' : g.desc)}</span></button>`)].join('');
+    const L = leader();
+    const local = location.protocol === 'file:'
+      ? `<div class="note">現在是從電腦直接打開檔案，手機掃了連不到。要放上網路才行。同一台電腦可以先開「測試手把」試玩。</div>` : '';
+    render(`
+      <div class="topbar"><div class="logo">🎄 <b>${esc(CONFIG.title)}</b></div>${chip()}</div>
+      <div class="home">
+        <div>
+          <div class="join-card">${qr.createSvgTag({cellSize: 6, margin: 2, scalable: true})}
+            <p>手機掃描加入，或輸入房間碼</p><div class="code">${code}</div><small>${esc(url)}</small></div>
+          <div class="actions" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px">
+            <button class="btn ghost" id="bots" style="font-size:14px;padding:8px 14px;min-height:40px">加測試機器人</button>
+            <a class="btn ghost" href="${esc(url)}" target="_blank" style="font-size:14px;padding:8px 14px;text-decoration:none;border-radius:16px;display:inline-flex;align-items:center">開測試手把</a>
+            ${list().some(p => p.score > 0) ? `<button class="btn gold" id="fin" style="font-size:14px;padding:8px 14px;min-height:40px">看挑禮物順序</button>` : ''}
+          </div>
+          ${local}
+        </div>
+        <div>
+          <h2 class="section-t">選一個遊戲 <small>${L ? `由 ${esc(L.name)} 用手機選` : '第一個加入的人會成為主控'}</small></h2>
+          <div class="ggrid">${games}</div>
+          <h2 class="section-t" style="margin-top:22px">玩家 ${players.size} / ${CONFIG.maxPlayers} <small>分數</small></h2>
+          <div class="plist">${cards}${empties}</div>
+        </div>
+      </div>${''}`);
+    $app.querySelectorAll('[data-g]').forEach(b => b.onclick = () => chooseGame(b.dataset.g));
+    document.getElementById('bots').onclick = addBots;
+    const fin = document.getElementById('fin'); if (fin) fin.onclick = final;
+    pushHomeToPhones();
+  }
+  function goHome() { if (current) { current.ctl.stop && current.ctl.stop(); current = null; } showHome(); }
+
+  /* 測試機器人：自己一個人也能看遊戲跑起來 */
+  function addBots() {
+    const names = ['麋鹿小紅', '薑餅人', '雪人阿呆', '小精靈'];
+    for (const n of names) {
+      if (players.size >= CONFIG.maxPlayers || players.has(n)) continue;
+      players.set(n, {name: n, score: 0, bot: true, online: true, kind: pick(SIL_KEYS), color: CONFIG.colors[players.size % CONFIG.colors.length]});
+    }
+    showHome();
+  }
+  setInterval(() => {
+    if (screen !== 'playing' || !current || !current.ctl.bot) return;
+    current.players.filter(p => p.bot).forEach(p => { if (current) current.ctl.bot(p); });
+  }, 100);
+
+  /* ---------- 開始一局 ---------- */
+  function pickDuel() {
+    const names = list().map(p => p.name);
+    duelQueue = duelQueue.filter(n => names.includes(n));
+    if (duelQueue.length < 2) duelQueue.push(...shuffle(names.filter(n => !duelQueue.includes(n))));
+    return duelQueue.splice(0, 2).map(n => players.get(n));
+  }
+
+  function chooseGame(id) {
+    if (screen !== 'home') return;
+    let g, random = false;
+    if (id === 'random') {
+      const pool = GAMES.filter(isReady);
+      if (!pool.length) return;
+      const fresh = pool.filter(x => x.id !== lastGame);
+      g = pick(fresh.length ? fresh : pool); random = true;
+    } else g = GAMES.find(x => x.id === id);
+    if (!g || !isReady(g)) return;
+    lastGame = g.id;
+    intro(g, random);
+  }
+
+  function intro(g, random) {
+    screen = 'intro';
+    const ps = g.kind === 'duel' ? pickDuel() : list();
+    const vs = g.kind === 'duel'
+      ? `<div class="vs"><div>${avHTML(ps[0], 'lg')}${esc(ps[0].name)}</div><em>VS</em><div>${avHTML(ps[1], 'lg')}${esc(ps[1].name)}</div></div>` : '';
+    list().forEach(p => send(p, {view: 'msg', text: g.kind === 'duel' ? (ps.includes(p) ? `輪到你了！\n${ps[0].name} VS ${ps[1].name}\n準備好 ◀ ▶` : `觀戰中\n${ps[0].name} VS ${ps[1].name}`) : `下一局：${g.title}\n看大螢幕！`}));
+    let n = g.kind === 'quiz' ? 0 : 3;
+    const draw = () => render(`<div class="topbar"><div class="logo">${random ? '🎲 隨機抽中' : '下一局'}</div>${chip()}</div>
+      <div class="center"><h1 class="big-title">${esc(g.title)}</h1><p class="rule">${esc(g.rule)}</p>${vs}
+      ${n > 0 ? `<div class="count">${n}</div>` : ''}</div>`);
+    draw();
+    const go = () => {
+      screen = 'playing';
+      const ctx = {
+        players: ps,
+        send: (p, m) => { if (ps.includes(p) && current) current.lastView = m; send(p, m); },
+        sendPlayers: m => { if (current) current.lastView = m; ps.forEach(p => send(p, m)); },
+        render, finish: order => results(g, ps, order)
+      };
+      current = {game: g, players: ps, lastView: null, ctl: null};
+      if (g.kind === 'duel') list().filter(p => !ps.includes(p)).forEach(p => send(p, {view: 'msg', text: `觀戰中\n${ps[0].name} VS ${ps[1].name}`}));
+      current.ctl = g.start(ctx);
+    };
+    if (g.kind === 'quiz') return setTimeout(go, 2500);
+    const t = setInterval(() => { n--; if (n > 0) return draw(); clearInterval(t); go(); }, 1000);
+  }
+
+  function results(g, ps, order) {
+    if (screen !== 'playing') return;
+    screen = 'results';
+    if (current) { current.ctl && current.ctl.stop && current.ctl.stop(); current = null; }
+    const table = g.kind === 'duel' ? CONFIG.duelPoints : CONFIG.points;
+    const gains = {};
+    order.forEach((name, i) => { const p = players.get(name); if (!p) return; gains[name] = table[i] || 0; p.score += gains[name]; });
+    const L = leader();
+    list().forEach(p => {
+      const i = order.indexOf(p.name);
+      if (i >= 0) send(p, {view: 'result', rank: i + 1, gain: gains[p.name], score: p.score, duel: g.kind === 'duel', leader: p === L});
+      else send(p, p === L ? {view: 'result', watch: true, leader: true, score: p.score} : {view: 'msg', text: '結果在大螢幕上'});
+    });
+    const rows = order.map((name, i) => { const p = players.get(name);
+      return `<div class="row"><span class="rank">${g.kind === 'duel' ? (i ? '輸' : '贏') : i + 1}</span>${avHTML(p)}<span>${esc(name)}</span><span class="gain">+${gains[name]}</span><span class="total">${p.score}</span></div>`; }).join('');
+    render(`<div class="topbar"><div class="logo">${esc(g.title)}・結果</div>${chip()}</div>
+      <div class="center"><h1 class="big-title" style="font-size:clamp(36px,4.4vw,64px);color:var(--gold)">${esc(order[0])} ${g.kind === 'duel' ? '獲勝！' : '第一名！'}</h1>
+      <div class="board">${rows}</div>
+      <p class="hint">${L ? `${esc(L.name)} 按手機上的「回首頁」繼續` : ''}</p>
+      <button class="btn ghost" id="home">回首頁</button></div>`);
+    document.getElementById('home').onclick = goHome;
+  }
+
+  function final() {
+    if (screen !== 'home' || !players.size) return;
+    screen = 'final';
+    const ranked = list().sort((a, b) => b.score - a.score);
+    const L = leader();
+    ranked.forEach((p, i) => send(p, {view: 'final', rank: i + 1, score: p.score, leader: p === L}));
+    const rows = ranked.map((p, i) => `<div class="row"><span class="rank">${i + 1}</span>${avHTML(p)}<span>${esc(p.name)}</span><span class="gain">第 ${i + 1} 個挑禮物</span><span class="total">${p.score}</span></div>`).join('');
+    render(`<div class="topbar"><div class="logo">🎁 挑禮物順序</div>${chip()}</div>
+      <div class="center"><h1 class="big-title" style="color:var(--gold)">${esc(ranked[0].name)} 先挑！</h1><div class="board">${rows}</div>
+      <div style="display:flex;gap:12px;flex-wrap:wrap;justify-content:center"><button class="btn ghost" id="home">回首頁（保留分數）</button><button class="btn ghost" id="reset">全部重來</button></div></div>`);
+    document.getElementById('home').onclick = goHome;
+    document.getElementById('reset').onclick = () => { list().forEach(q => q.score = 0); duelQueue = []; goHome(); };
+  }
+
+  render(`<div class="center"><h1>開房間中…</h1></div>`);
+  openRoom();
+}
+
+/* =========================================================
+   手機手把
+   ========================================================= */
+function startController(code) {
+  let peer, conn, me = null, myName = '';
+  const store = {
+    get: k => { try { return localStorage.getItem(k) || ''; } catch { return ''; } },
+    set: (k, v) => { try { v ? localStorage.setItem(k, v) : localStorage.removeItem(k); } catch {} }
+  };
+  let photo = store.get('xmas-photo'); if (!okPhoto(photo)) photo = '';
+  let kind = SIL[store.get('xmas-kind')] ? store.get('xmas-kind') : pick(SIL_KEYS);
+  const sendC = m => { if (conn && conn.open) conn.send(m); };
+  setInterval(() => sendC({t: 'ping'}), 3000);
+
+  const shell = inner => {
+    $app.innerHTML = `<div class="pad"><header>${me ? `${avHTML(me, 'sm')}${esc(me.name)}` : '🎄 ' + esc(CONFIG.title)}<span class="muted" style="margin-left:auto">房間 ${esc(code)}</span></header><div class="stage">${inner}</div></div>`;
+    return $app.querySelector('.stage');
+  };
+
+  /* ---- 加入：名字＋頭貼 ---- */
+  function askName(err) {
+    const preview = () => avHTML({photo, kind, color: '#d7263d'}, 'lg');
+    shell(`<h2 style="font-size:30px">加入遊戲</h2>
+      <div class="avpick"><div id="pv">${preview()}</div>
+        <div class="avbtns"><label>📷 拍照當頭貼<input id="cam" type="file" accept="image/*" capture="user" hidden></label>
+        <button type="button" id="sil">換預設頭貼</button></div></div>
+      <form id="f" style="display:contents"><input id="name" type="text" maxlength="10" placeholder="你的名字" value="${esc(store.get('xmas-name'))}" autocomplete="off">
+      <button class="btn wide" style="font-size:22px">加入</button></form>
+      ${err ? `<p class="muted" style="white-space:pre-line">${esc(err)}</p>` : ''}`);
+    const pv = document.getElementById('pv');
+    document.getElementById('sil').onclick = () => { photo = ''; kind = SIL_KEYS[(SIL_KEYS.indexOf(kind) + 1) % SIL_KEYS.length]; pv.innerHTML = preview(); };
+    document.getElementById('cam').onchange = async e => {
+      const file = e.target.files && e.target.files[0]; if (!file) return;
+      try { photo = await shrink(file); pv.innerHTML = preview(); }
+      catch { pv.insertAdjacentHTML('afterend', '<p class="muted">照片讀不到，換一張試試</p>'); }
+    };
+    document.getElementById('f').onsubmit = e => {
+      e.preventDefault();
+      const name = document.getElementById('name').value.trim();
+      if (!name) return;
+      store.set('xmas-name', name); store.set('xmas-kind', kind); store.set('xmas-photo', photo);
+      myName = name; connect();
+    };
+  }
+
+  /* 照片裁成正方形、縮小到 128px，傳輸才快 */
+  function shrink(file) {
+    return new Promise((res, rej) => {
+      const url = URL.createObjectURL(file), img = new Image();
+      img.onload = () => {
+        const s = Math.min(img.width, img.height), c = document.createElement('canvas');
+        c.width = c.height = 128;
+        c.getContext('2d').drawImage(img, (img.width - s) / 2, (img.height - s) / 2, s, s, 0, 0, 128, 128);
+        URL.revokeObjectURL(url); res(c.toDataURL('image/jpeg', .75));
+      };
+      img.onerror = rej; img.src = url;
+    });
+  }
+
+  function connect() {
+    shell(`<p class="msg">連線中…</p>`);
+    peer && peer.destroy();
+    peer = new Peer();
+    peer.on('open', () => {
+      conn = peer.connect(PREFIX + code, {reliable: true});
+      conn.on('open', () => conn.send({t: 'join', name: myName, kind, photo}));
+      conn.on('data', onMsg);
+      conn.on('close', lost);
+    });
+    peer.on('error', err => { if (err.type === 'peer-unavailable') askName(`找不到房間 ${code}\n確認大螢幕上的房間碼`); else lost(); });
+  }
+  function lost() {
+    shell(`<p class="msg">斷線了</p><button class="btn" id="re">重新連線</button>`);
+    document.getElementById('re').onclick = connect;
+  }
+
+  /* ---- 依主畫面指示切換手把畫面 ---- */
+  function onMsg(m) {
+    if (!m || typeof m !== 'object') return;
+    switch (m.view) {
+      case 'hello': me = {name: m.name, color: m.color, kind: m.kind, photo: okPhoto(m.photo) ? m.photo : ''}; return;
+      case 'msg': shell(`<p class="msg">${esc(m.text)}</p>`); return;
+      case 'menu': {
+        const st = shell(`<h2 style="font-size:26px">你是主控 👑<br><span class="muted" style="font-size:16px;font-weight:500">選一個遊戲</span></h2>
+          <div class="menu"><button class="rand" data-id="random">🎲 隨機遊戲</button>
+          ${m.games.map(g => `<button data-id="${esc(g.id)}" ${g.ready ? '' : 'disabled'}><span>${esc(g.title)}</span><small>${esc(g.ready ? '' : g.desc)}</small></button>`).join('')}
+          ${m.hasScore ? `<button class="btn gold" data-nav="final" style="text-align:center;justify-content:center">🎁 結束・看挑禮物順序</button>` : ''}</div>`);
+        st.querySelectorAll('[data-id]').forEach(b => b.onclick = () => { sendC({t: 'menu', id: b.dataset.id}); shell(`<p class="msg">開始囉！看大螢幕</p>`); });
+        st.querySelectorAll('[data-nav]').forEach(b => b.onclick = () => sendC({t: 'nav', to: b.dataset.nav}));
+        return;
+      }
+      case 'tap': {
+        shell(`<button class="tap" id="tap">${esc(m.label || '按！')}</button>`);
+        document.getElementById('tap').addEventListener('pointerdown', e => { e.preventDefault(); sendC({t: 'tap'}); if (navigator.vibrate) navigator.vibrate(8); });
+        return;
+      }
+      case 'lr': {
+        const st = shell(`<div class="lr"><button data-d="-1" aria-label="左">◀</button><button data-d="1" aria-label="右">▶</button></div>`);
+        let held = 0;
+        st.querySelectorAll('[data-d]').forEach(b => {
+          const d = +b.dataset.d;
+          b.addEventListener('pointerdown', e => { e.preventDefault(); try { b.setPointerCapture(e.pointerId); } catch {} held = d; b.classList.add('on'); sendC({t: 'dir', d}); });
+          const up = () => { b.classList.remove('on'); if (held === d) { held = 0; sendC({t: 'dir', d: 0}); } };
+          ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(ev => b.addEventListener(ev, up));
+        });
+        return;
+      }
+      case 'colors': {
+        const st = shell(`<div class="colors">${COLOR_KEYS.map(c => `<button data-k="${c.k}" style="background:${c.c}">${c.n}</button>`).join('')}</div>`);
+        st.querySelectorAll('[data-k]').forEach(b => b.addEventListener('pointerdown', e => { e.preventDefault(); sendC({t: 'color', k: b.dataset.k}); if (navigator.vibrate) navigator.vibrate(15); }));
+        return;
+      }
+      case 'quizctl': {
+        const st = shell(`<h2 style="font-size:24px">第 ${m.n} / ${m.total} 題</h2>
+          <div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center">
+            ${m.hasAns && !m.shown ? `<button class="btn gold" data-a="reveal">顯示答案</button>` : ''}
+            <button class="btn" data-a="next">${m.n < m.total ? '下一題' : '結束回首頁'}</button></div>
+          <p class="muted" style="margin:0">誰答對就按誰（每次 +${m.point} 分）</p>
+          <div class="award">${m.players.map(p => `<button data-w="${esc(p.name)}">${avHTML(p, 'sm')}${esc(p.name)}</button>`).join('')}</div>
+          <button class="btn ghost" data-a="home">提早結束回首頁</button>`);
+        st.querySelectorAll('[data-a]').forEach(b => b.onclick = () => sendC({t: 'quiz', a: b.dataset.a}));
+        st.querySelectorAll('[data-w]').forEach(b => b.onclick = () => sendC({t: 'quiz', a: 'award', name: b.dataset.w}));
+        return;
+      }
+      case 'result': {
+        const head = m.watch ? `<p class="msg">這局你在觀戰</p><p class="muted">目前總分 ${m.score}</p>`
+          : `<div class="medal">${m.duel ? (m.rank === 1 ? '你贏了！' : '輸了…') : `第 ${m.rank} 名`}</div><p class="msg">+${m.gain} 分</p><p class="muted">目前總分 ${m.score}</p>`;
+        const st = shell(head + (m.leader ? `<button class="btn wide" data-nav="home">回首頁</button>` : ''));
+        st.querySelectorAll('[data-nav]').forEach(b => b.onclick = () => sendC({t: 'nav', to: 'home'}));
+        return;
+      }
+      case 'final': {
+        const st = shell(`<div class="medal">第 ${m.rank} 名</div><p class="msg">你是第 ${m.rank} 個挑禮物的人 🎁</p><p class="muted">總分 ${m.score}</p>
+          ${m.leader ? `<button class="btn wide" data-nav="home">回首頁（保留分數）</button><button class="btn ghost wide" data-nav="reset">全部重來</button>` : ''}`);
+        st.querySelectorAll('[data-nav]').forEach(b => b.onclick = () => sendC({t: 'nav', to: b.dataset.nav}));
+        return;
+      }
+    }
+  }
+
+  askName();
+}
+}
+</script>
+</body>
+</html>
