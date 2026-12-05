@@ -376,7 +376,11 @@ const CONFIG = {
   mirror: { timeLimit: 180, perPlayer: 1 },      // 後視鏡投筷：最多幾秒、每個隊員要投進幾根（隊伍目標 = 人數多的那隊 × 這個數字）
   blindStep: { minSec: 12, maxSec: 28 },         // 蒙眼踏步：音樂隨機播幾秒（最短、最長）
   teamPoints: { win: 8, lose: 4, tie: 6 },       // 分隊遊戲：贏的隊、輸的隊、平手，每人拿幾分
-  teams: [{ name: ['紅隊', 'Red team'], color: '#c23a33' }, { name: ['綠隊', 'Green team'], color: '#2f8f5b' }]
+  teams: [{ name: ['紅隊', 'Red team'], color: '#c23a33' }, { name: ['綠隊', 'Green team'], color: '#2f8f5b' }],
+  /* 中繼伺服器（TURN）：手機用 4G/5G、或跟電腦不同 Wi-Fi 時，靠它幫忙轉傳才連得上。
+     到 metered.ca 免費註冊，把 app 名稱（xxx.metered.live 的 xxx）和 API key 填進來就好。
+     沒填也能玩，只是手機最好跟電腦連同一個 Wi-Fi。 */
+  turn: { meteredApp: '', meteredKey: '' }
 };
 
 /* =========================================================
@@ -418,6 +422,42 @@ const pick = a => a[Math.floor(Math.random() * a.length)];
 const shuffle = a => { const b = [...a]; for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; } return b; };
 const okPhoto = s => typeof s === 'string' && s.length < 300000 && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(s);
 const PREFIX = 'hannah-xmas-';
+
+/* ---- 連線設定：STUN 找自己的對外位址，TURN 在直連失敗時轉傳 ---- */
+let iceCache = null;
+async function getIce() {
+  if (iceCache) return iceCache;
+  const ice = [
+    { urls: 'stun:stun.l.google.com:19302' },
+    { urls: 'stun:stun.cloudflare.com:3478' },
+    { urls: ['turn:eu-0.turn.peerjs.com:3478', 'turn:us-0.turn.peerjs.com:3478'], username: 'peerjs', credential: 'peerjsp' }
+  ];
+  const t = CONFIG.turn || {};
+  if (t.meteredApp && t.meteredKey) {
+    try {
+      const ctl = new AbortController(); const timer = setTimeout(() => ctl.abort(), 5000);
+      const r = await fetch(`https://${t.meteredApp}.metered.live/api/v1/turn/credentials?apiKey=${encodeURIComponent(t.meteredKey)}`, { signal: ctl.signal });
+      clearTimeout(timer);
+      const list = await r.json();
+      if (Array.isArray(list) && list.length) ice.unshift(...list);
+    } catch (e) { console.warn('TURN 取得失敗', e); }
+  }
+  return iceCache = ice;
+}
+/* unpkg 載不到時改用 jsDelivr */
+function loadScript(src) {
+  return new Promise((res, rej) => { const el = document.createElement('script'); el.src = src; el.onload = res; el.onerror = rej; document.head.appendChild(el); });
+}
+async function ensureLibs() {
+  if (typeof Peer === 'undefined') await loadScript('https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js').catch(() => {});
+  if (typeof qrcode === 'undefined') await loadScript('https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js').catch(() => {});
+}
+async function makePeer(id) {
+  await ensureLibs();
+  if (typeof Peer === 'undefined') throw new Error('lib');
+  const opts = { config: { iceServers: await getIce() } };
+  return id ? new Peer(id, opts) : new Peer(opts);
+}
 
 /* 語言：中文 / English。L('中文', 'English')；遊戲名稱這類寫成 ['中文', 'English'] 再用 LX() */
 let LANG = (() => { try { const v = localStorage.getItem('xmas-lang'); if (v === 'zh' || v === 'en') return v; } catch {} return /^zh/i.test(navigator.language || 'zh') ? 'zh' : 'en'; })();
@@ -1128,15 +1168,30 @@ function startHost() {
     const abc = 'ABCDEFGHJKMNPQRSTUVWXYZ';
     return Array.from({length: 4}, () => abc[Math.floor(Math.random() * abc.length)]).join('');
   }
-  function openRoom() {
-    code = newCode();
-    peer = new Peer(PREFIX + code);
-    peer.on('open', showHome);
+  let roomOpened = false;
+  function hostFail(why) {
+    render(`<div class="center"><h1>${esc(L('連線伺服器出問題了', 'Can’t reach the connection server'))}</h1><p class="rule">${esc(why)}</p><button class="btn" id="retry">${esc(L('重試', 'Retry'))}</button></div>`);
+    document.getElementById('retry').onclick = () => { peer && peer.destroy(); openRoom(); };
+  }
+  async function openRoom() {
+    code = code || newCode();
+    try { peer = await makePeer(PREFIX + code); }
+    catch { hostFail(L('連線程式載不進來，檢查電腦網路', 'Couldn’t load the connection library. Check the internet.')); return; }
+    peer.on('open', () => { roomOpened = true; showHome(); });
+    /* 跟伺服器的連線斷掉（電腦睡眠、網路晃一下）：自動接回，房間碼不變，新手機才找得到房間 */
+    peer.on('disconnected', () => {
+      if (peer.destroyed) return;
+      toast(L('重新連上伺服器中…', 'Reconnecting…'));
+      setTimeout(() => { if (!peer.destroyed && peer.disconnected) peer.reconnect(); }, 1500);
+    });
     peer.on('error', err => {
-      if (err.type === 'unavailable-id') { peer.destroy(); openRoom(); return; }
-      if (err.type === 'peer-unavailable') return;
-      render(`<div class="center"><h1>連線伺服器出問題了</h1><p class="rule">${esc(err.type || err)}</p><button class="btn" id="retry">重試</button></div>`);
-      document.getElementById('retry').onclick = () => { peer.destroy(); openRoom(); };
+      if (err.type === 'unavailable-id') { peer.destroy(); code = newCode(); openRoom(); return; }
+      if (err.type === 'peer-unavailable' || err.type === 'webrtc') return;
+      if (roomOpened) {   // 遊戲中途：不要把畫面換掉，背景重連就好
+        setTimeout(() => { if (!peer.destroyed && peer.disconnected) peer.reconnect(); }, 3000);
+        return;
+      }
+      hostFail(err.type || String(err));
     });
     peer.on('connection', conn => {
       conn.on('data', msg => onData(conn, msg));
@@ -1490,7 +1545,7 @@ function startHost() {
    手機手把
    ========================================================= */
 function startController(code) {
-  let peer, conn, me = null, myName = '', kicked = false;
+  let peer, conn, me = null, myName = '', kicked = false, wantConn = false;
   const store = {
     get: k => { try { return localStorage.getItem(k) || ''; } catch { return ''; } },
     set: (k, v) => { try { v ? localStorage.setItem(k, v) : localStorage.removeItem(k); } catch {} }
@@ -1594,23 +1649,55 @@ function startController(code) {
     });
   }
 
-  function connect() {
-    shell(`<p class="msg">${esc(L('連線中…', 'Connecting…'))}</p>`);
-    kicked = false;
+  /* 連線分三步：載入程式 → 連上配對伺服器 → 跟大螢幕直接連線。
+     每一步顯示在畫面上；卡住超過 12 秒就自動重試，重試 3 次都不行再請玩家換網路 */
+  let tries = 0, attempt = 0, watchdog = null;
+  const step = (n, zh, en) => shell(`<p class="msg">${esc(L('連線中…', 'Connecting…'))}</p>
+    <p class="muted" style="margin:0">${n}/3 ${esc(L(zh, en))}${tries ? esc(L(`（第 ${tries + 1} 次）`, ` (try ${tries + 1})`)) : ''}</p>`);
+  async function connect(fresh) {
+    if (fresh !== false) tries = 0;
+    wantConn = true;
+    const my = ++attempt;
+    kicked = false; clearTimeout(watchdog);
+    if (conn) { try { conn.close(); } catch {} conn = null; }
     peer && peer.destroy();
-    peer = new Peer();
+    step(1, '載入連線程式', 'Loading');
+    watchdog = setTimeout(() => { if (my === attempt) retry(); }, 12000);
+    try { peer = await makePeer(); } catch { if (my === attempt) retry(); return; }
+    if (my !== attempt) { peer.destroy(); return; }
+    step(2, '連上配對伺服器', 'Reaching the server');
     peer.on('open', () => {
+      if (my !== attempt) return;
+      step(3, '跟大螢幕連線', 'Linking to the big screen');
       conn = peer.connect(PREFIX + code, {reliable: true});
-      conn.on('open', () => conn.send({t: 'join', name: myName, kind, photo, dev}));
+      conn.on('open', () => { clearTimeout(watchdog); tries = 0; conn.send({t: 'join', name: myName, kind, photo, dev}); });
       conn.on('data', onMsg);
-      conn.on('close', () => { if (!kicked) lost(); });
+      conn.on('close', () => { if (!kicked && my === attempt) lost(); });
     });
-    peer.on('error', err => { if (err.type === 'peer-unavailable') askName(L(`找不到房間 ${code}\n確認大螢幕上的房間碼`, `Room ${code} not found\nCheck the code on the big screen`)); else lost(); });
+    peer.on('error', err => {
+      if (my !== attempt) return;
+      clearTimeout(watchdog);
+      if (err.type === 'peer-unavailable') wantConn = false, askName(L(`找不到房間 ${code}\n確認大螢幕上的房間碼`, `Room ${code} not found\nCheck the code on the big screen`));
+      else retry();
+    });
+  }
+  function retry() {
+    clearTimeout(watchdog);
+    if (++tries < 3) { connect(false); return; }
+    attempt++; wantConn = false; peer && peer.destroy();
+    shell(`<p class="msg">${esc(L('連不上大螢幕', 'Can’t reach the big screen'))}</p>
+      <p class="muted" style="margin:0;max-width:300px">${esc(L('把手機連到跟電腦同一個 Wi-Fi（關掉行動數據），再按重試。', 'Join the same Wi-Fi as the computer (turn off mobile data), then retry.'))}</p>
+      <button class="btn" id="re">${esc(L('重試', 'Retry'))}</button>`);
+    document.getElementById('re').onclick = () => connect();
   }
   function lost() {
     shell(`<p class="msg">${esc(L('斷線了', 'Disconnected'))}</p><button class="btn" id="re">${esc(L('重新連線', 'Reconnect'))}</button>`);
-    document.getElementById('re').onclick = connect;
+    document.getElementById('re').onclick = () => connect();
   }
+  /* 手機切回前景時（例如去回 LINE、鎖屏後），斷了就自動接回 */
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible' && wantConn && !kicked && !(conn && conn.open)) connect();
+  });
 
   /* ---- 依主畫面指示切換手把畫面 ---- */
   function onMsg(m) {
