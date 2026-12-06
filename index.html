@@ -547,6 +547,7 @@ button.btn:disabled{background:#d9d0de;box-shadow:none;opacity:1;color:#fff}
 .hs-act{position:sticky;bottom:-24px;margin:auto -26px -24px;padding:4px 26px 24px;background:linear-gradient(rgba(255,255,255,0),#fff 14px)}
 .pv .hs-act{position:static;margin:0;padding:0;background:none}
 .hs-cnt{display:inline-block;margin-left:10px;font-size:15px;line-height:1;padding:5px 10px;border-radius:999px;background:#f1eaf3;color:var(--hs-ink2,#6b6180);vertical-align:5px;letter-spacing:.04em}
+body.w3d:is([data-screen=home],[data-screen=intro],[data-screen=mode],[data-screen=signup]) #app{pointer-events:none}
 </style>
 </head>
 <body>
@@ -1266,7 +1267,7 @@ function makeWorld(canvas, flagsEl, games, onPick) {
   }
 
   /* 鏡頭與互動 */
-  let az = .5, el = .98, dist = 40, distGoal = 40, overview = 40, intro = reduce ? 1 : 0, close = false, shift = 0;
+  const EL0 = .98; let az = .5, el = EL0, elGoal = EL0, zoom = 1, zoomGoal = 1, lastUser = -99, dist = 40, distGoal = 40, overview = 40, intro = reduce ? 1 : 0, close = false, shift = 0;
   const target = new THREE.Vector3(), targetGoal = new THREE.Vector3();
   let sel = -1, hover = -1, running = false, mode = 'home';
   function resize() {
@@ -1277,7 +1278,7 @@ function makeWorld(canvas, flagsEl, games, onPick) {
     const pl = w > 900 ? 48 + cl(340, w * .26, 420) : 0, pr = w > 900 ? 48 + cl(320, w * .235, 380) : 0;
     const side = (pl + pr) / w, hf = Math.atan(Math.tan(v) * cam.aspect * (1 - side));
     overview = 13.5 / Math.sin(Math.min(v, hf)) * (side ? .92 : .8);
-    distGoal = close ? overview * .62 : sel < 0 ? overview : overview * .86;
+    distGoal = close ? overview * .55 : sel < 0 ? overview : overview * .52;
     const dx = (pr - pl) / 2;
     if (shift || dx) cam.setViewOffset(w, h, dx, h * shift, w, h); else cam.clearViewOffset();
     cam.updateProjectionMatrix();
@@ -1297,7 +1298,7 @@ function makeWorld(canvas, flagsEl, games, onPick) {
     if (!opt.quiet) { I.t = 0; I.pop.visible = true; }
     ring.visible = true; ring.position.set(I.c.x, .32, I.c.z); ring.material.color.set(G.tone);
     close = !!opt.close; shift = 0;
-    targetGoal.copy(I.c).multiplyScalar(close ? 1 : .45); if (close) targetGoal.y = 1.4;
+    targetGoal.copy(I.c).multiplyScalar(close ? 1 : .85); targetGoal.y = close ? 1.4 : .6;
     resize();
   }
 
@@ -1308,13 +1309,28 @@ function makeWorld(canvas, flagsEl, games, onPick) {
     let o = hit.object; while (o && o.userData.idx === undefined) o = o.parent; return o ? o.userData.idx : -1;
   }
   let down = null;
-  canvas.addEventListener('pointerdown', e => { if (mode !== 'home') return; down = {x: e.clientX, az, moved: false}; try { canvas.setPointerCapture(e.pointerId); } catch {} });
+  // 電腦上可以自己看：拖曳＝轉動（左右轉、上下改角度），滾輪＝拉近拉遠，雙擊＝回到預設
+  const camOK = () => mode === 'home' || mode === 'intro';
+  canvas.addEventListener('pointerdown', e => { if (!camOK()) return; down = {x: e.clientX, y: e.clientY, az, el: elGoal, moved: false}; try { canvas.setPointerCapture(e.pointerId); } catch {} });
   canvas.addEventListener('pointermove', e => {
+    if (!camOK()) return;
+    if (down) { const dx = e.clientX - down.x, dy = e.clientY - down.y; if (Math.hypot(dx, dy) > 6) down.moved = true;
+      if (down.moved) { az = down.az - dx * .006; elGoal = el = Math.max(.55, Math.min(1.3, down.el + dy * .004)); lastUser = time; } return; }
     if (mode !== 'home') return;
-    if (down) { const dx = e.clientX - down.x; if (Math.abs(dx) > 6) down.moved = true; if (down.moved) az = down.az - dx * .006; return; }
     hover = pickAt(e); canvas.style.cursor = hover >= 0 ? 'pointer' : 'grab';
   });
-  canvas.addEventListener('pointerup', e => { if (down && !down.moved) { const i = pickAt(e); if (i >= 0) onPick(i); } down = null; });
+  canvas.addEventListener('pointerup', e => { if (down && !down.moved && mode === 'home') { const i = pickAt(e); if (i >= 0) onPick(i); } down = null; });
+  canvas.addEventListener('wheel', e => { if (!camOK()) return; e.preventDefault(); zoomGoal = Math.max(.4, Math.min(1.7, zoomGoal * Math.exp(e.deltaY * .0012))); lastUser = time; }, {passive: false});
+  canvas.addEventListener('dblclick', () => resetView());
+  addEventListener('keydown', e => {
+    if (!camOK() || /input|textarea/i.test(e.target.tagName)) return;
+    if (e.key === '+' || e.key === '=') zoomGoal = Math.max(.4, zoomGoal / 1.2);
+    else if (e.key === '-' || e.key === '_') zoomGoal = Math.min(1.7, zoomGoal * 1.2);
+    else if (e.key === '0') resetView();
+    else return;
+    lastUser = time;
+  });
+  function resetView() { zoomGoal = 1; elGoal = EL0; }
 
   /* 玩家：每個人站在一座島上，用手機搖桿在島上走；主控走到島的邊緣再推，就跳到那個方向的島 */
   let leadName = null, onHop = null, lastStick = -99;
@@ -1372,7 +1388,7 @@ function makeWorld(canvas, flagsEl, games, onPick) {
     if (P.hop) {   // 跳島中：拋物線
       const H = P.hop; H.t += dt / .75; const k = Math.min(1, H.t);
       P.g.position.lerpVectors(H.from, H.to, k); P.g.position.y += Math.sin(k * Math.PI) * 2.4;
-      if (k >= 1) { P.isl = H.j; P.x = H.x; P.z = H.z; P.y = H.to.y - islands[H.j].lift; P.hop = null; if (name === leadName && onHop) onHop(H.j); }
+      if (k >= 1) { P.isl = H.j; P.x = H.x; P.z = H.z; P.y = H.to.y - islands[H.j].lift; P.hop = null; if (name === leadName) { resetView(); if (onHop) onHop(H.j); } }
       return;
     }
     const m = Math.hypot(P.sx, P.sy);
@@ -1421,8 +1437,9 @@ function makeWorld(canvas, flagsEl, games, onPick) {
     const dt = Math.min(clock.getDelta(), .05); time += dt;
     if (intro < 1) intro = Math.min(1, intro + dt / 2.6);
     const ie = 1 - Math.pow(1 - intro, 3);
-    if (!down && !reduce && time - lastStick > 8) az += dt * .02;   // 有人在用搖桿時鏡頭不轉，方向才不會亂
-    dist += (distGoal - dist) * Math.min(1, dt * 3); target.lerp(targetGoal, Math.min(1, dt * 3));
+    if (!down && !reduce && time - lastStick > 8 && time - lastUser > 10) az += dt * .02;   // 有人在用搖桿時鏡頭不轉，方向才不會亂
+    zoom += (zoomGoal - zoom) * Math.min(1, dt * 6); if (!down) el += (elGoal - el) * Math.min(1, dt * 3);
+    dist += (distGoal * zoom - dist) * Math.min(1, dt * 3); target.lerp(targetGoal, Math.min(1, dt * 3));
     const e = el + (1 - ie) * .45, d = dist * (1 + (1 - ie) * .9);
     cam.position.set(target.x + d * Math.cos(e) * Math.sin(az), target.y + d * Math.sin(e), target.z + d * Math.cos(e) * Math.cos(az));
     cam.lookAt(target);
@@ -2406,8 +2423,8 @@ function startHost() {
 
   const takenBy = (id, except) => list().find(q => q.char === id && q.name !== except);
   const hello = p => send(p, {view: 'hello', name: p.name, color: p.color, char: p.char, photo: p.photo, locked: !!p.locked, lang: LANG});
-  const sendPick = (p, err) => send(p, {view: 'pick', err: err || '', taken: Object.fromEntries(list().filter(q => q.char && q !== p).map(q => [q.char, q.name]))});
-  const broadcastPick = () => list().filter(q => !q.locked && !q.bot).forEach(q => sendPick(q));
+  const sendPick = (p, err) => send(p, {view: 'pick', change: !!p.changing, err: err || '', taken: Object.fromEntries(list().filter(q => q.char && q !== p).map(q => [q.char, q.name]))});
+  const broadcastPick = () => list().filter(q => (!q.locked || q.changing) && !q.bot).forEach(q => sendPick(q));
   /* 選好角色之後：回到現在的畫面 */
   function afterReady(p, isNew) {
     if (screen === 'home') return showHome();
@@ -2460,9 +2477,12 @@ function startHost() {
     if (!p) return;
     p.seen = Date.now();
     if (msg.t === 'ping') return;
-    /* 選角色：每個角色只能一個人用，選定就不能換 */
+    /* 換角色：只有在首頁可以換（遊戲中不能換）；換的時候還是算選好角色，主控不會跑掉 */
+    if (msg.t === 'rechar') { if (screen !== 'home' || !p.locked) return; p.changing = true; return sendPick(p); }
+    if (msg.t === 'rechar-cancel') { if (!p.changing) return; p.changing = false; hello(p); return afterReady(p, false); }
+    /* 選角色：每個角色只能一個人用（被別人選走的不能選） */
     if (msg.t === 'claim') {
-      if (p.locked) return hello(p);
+      if (p.locked && !(p.changing && screen === 'home')) { p.changing = false; return hello(p); }
       if (msg.char) {
         if (!charOf(msg.char)) return;
         const other = takenBy(msg.char, p.name);
@@ -2470,9 +2490,10 @@ function startHost() {
         p.char = msg.char; p.photo = null;
       } else if (okPhoto(msg.photo)) { p.photo = msg.photo; p.char = null; }
       else return;
+      const wasChange = p.changing; p.changing = false;
       p.locked = true;
       hello(p); broadcastPick(); pickLeader();
-      afterReady(p, true);
+      afterReady(p, !wasChange);
       return;
     }
     // 首頁：每個人都能用搖桿在島上走
@@ -2811,8 +2832,8 @@ ${Ld ? Ld.name : 'The host'} is choosing how to play`)}));
   }
 
   function intro(g, random, opt = {}) {
-    // 雙人對決、而且超過兩個人：先問要怎麼比
-    if (g.kind === 'duel' && !opt.ps && playable().length > 2) return duelMode(g, random);
+    // 雙人對決：只要有兩個人以上就先問要怎麼比（Hannah 要求 2 人時也顯示）
+    if (g.kind === 'duel' && !opt.ps && playable().length >= 2) return duelMode(g, random);
     screen = 'intro';
     const fromQueue = g.kind === 'duel' && !opt.ps;
     const ps = opt.ps || (g.kind === 'duel' ? pickDuel() : playable());
@@ -2975,7 +2996,7 @@ function startController(code) {
   // 選定的角色或照片（大螢幕重新整理時，用這個把角色要回來）
   let myChar = charOf(store.get('xmas3d-char')) ? store.get('xmas3d-char') : '';
   let myPhoto = store.get('xmas3d-photo'); if (!okPhoto(myPhoto)) myPhoto = '';
-  let locked = false, picking = false;
+  let locked = false, picking = false, changing = false;
   let dev = store.get('xmas-dev'); if (!dev) { dev = Math.random().toString(36).slice(2) + Date.now().toString(36); store.set('xmas-dev', dev); }
   const sendC = m => { if (conn && conn.open) conn.send(m); };
 
@@ -3062,11 +3083,12 @@ function startController(code) {
     const st = shell(`<div class="pick-card">
       <div class="pstage" id="ps">${studio ? '' : '<span class="ph" id="ph"></span>'}<button class="arrow l" id="pPrev" aria-label="${esc(L('上一個', 'Previous'))}">‹</button><button class="arrow r" id="pNext" aria-label="${esc(L('下一個', 'Next'))}">›</button></div>
       <div class="pick-body"><h2>${esc(L('選你的角色', 'Pick your character'))}</h2>
-        <p class="muted">${esc(L('每個角色只能一個人用，選了就不能換。', 'One player per character, and you can’t change it later.'))}</p>
+        <p class="muted">${esc(changing ? L('灰色的是別人已經選走的角色。', 'Grey ones are taken by other players.') : L('每個角色只能一個人用，之後在首頁也可以換。', 'One player per character. You can change it later on the home screen.'))}</p>
         ${m && m.err ? `<p class="muted" style="color:var(--red)">${esc(m.err)}</p>` : ''}
         <div class="cgrid">${CHARS.map((c, i) => `<button class="cth ${free(i) ? '' : 'gone'}" data-i="${i}" aria-pressed="${i === pi}" ${free(i) ? '' : 'disabled'}>${avHTML({char: c.id}, 'sm')}<span>${esc(free(i) ? L(c.zh, c.en) : takenMap[c.id])}</span></button>`).join('')}</div>
         <button class="btn" id="pOk" style="font-size:20px" ${pi < 0 ? 'disabled' : ''}></button>
         <div class="upl"><label>${esc(L('或上傳自己的照片當頭貼', 'Or use your own photo'))}<input type="file" accept="image/*" id="pUp" hidden></label></div>
+        ${changing ? `<button class="btn ghost" id="pCancel">${esc(L('不換了', 'Keep my character'))}</button>` : ''}
       </div></div>`);
     const ps = document.getElementById('ps');
     if (studio) { ps.prepend(studioCv); const r = ps.getBoundingClientRect(); studio.r.setPixelRatio(Math.min(devicePixelRatio, 2)); studio.r.setSize(r.width, r.height, false); studio.cam.aspect = r.width / r.height; studio.cam.updateProjectionMatrix(); if (!looping) { looping = true; requestAnimationFrame(pickLoop); } }
@@ -3082,6 +3104,7 @@ function startController(code) {
     st.querySelectorAll('.cth').forEach(b => b.onclick = () => setPi(+b.dataset.i));
     document.getElementById('pPrev').onclick = () => step(-1);
     document.getElementById('pNext').onclick = () => step(1);
+    { const c = document.getElementById('pCancel'); if (c) c.onclick = () => { picking = false; changing = false; sendC({t: 'rechar-cancel'}); }; }
     document.getElementById('pOk').onclick = () => { if (pi < 0 || sent) return; sent = true; sendC({t: 'claim', char: CHARS[pi].id}); setPi(pi); };
     document.getElementById('pUp').onchange = async e => {
       const file = e.target.files && e.target.files[0]; if (!file) return;
@@ -3199,7 +3222,12 @@ function startController(code) {
         const hd = $app.querySelector('.pad header'), mb = document.createElement('button'); mb.className = 'wk-mbtn'; mb.id = 'wkMenu';
         const old = hd.querySelector('.muted'); if (old) old.remove(); hd.appendChild(mb);
         mb.onclick = () => openSheet();
-      } else st.querySelectorAll('[data-e]').forEach(b => b.onclick = () => { sendC({t: 'emote', k: b.dataset.e}); if (navigator.vibrate) navigator.vibrate(8); });
+      } else {
+        const hd = $app.querySelector('.pad header'), cb = document.createElement('button'); cb.className = 'wk-mbtn'; cb.id = 'wkChar'; cb.textContent = L('換角色', 'Change');
+        const old = hd && hd.querySelector('.muted'); if (old) old.remove(); if (hd) hd.appendChild(cb);
+        cb.onclick = () => sendC({t: 'rechar'});
+        st.querySelectorAll('[data-e]').forEach(b => b.onclick = () => { sendC({t: 'emote', k: b.dataset.e}); if (navigator.vibrate) navigator.vibrate(8); });
+      }
     }
     walkEl.m = m;
     const st = walkEl.root, card = st.querySelector('#wkCard'), hint = st.querySelector('#wkHint');
@@ -3230,6 +3258,7 @@ function startController(code) {
     sh.innerHTML = `<div class="grab"></div><h3>${esc(L('選單', 'Menu'))}</h3>
       <button data-s="random">${esc(L('隨機選一個遊戲', 'Random game'))}<small>${esc(L('小島輪流亮', 'Islands light up in turn'))}</small></button>
       <button data-s="manage">${esc(L('管理玩家和機器人', 'Players & bots'))}</button>
+      <button data-s="rechar">${esc(L('換角色', 'Change character'))}<small>${esc(L('被選走的不能選', 'Taken ones are greyed out'))}</small></button>
       <button data-s="lang">中文 / English<small>${LANG === 'en' ? 'English' : '中文'}</small></button>
       ${m.hasScore ? `<button data-s="final" class="gold">${esc(L('結束，看挑禮物順序', 'Finish: gift-picking order'))}</button>` : ''}`;
     const close = () => { dim.remove(); sh.remove(); };
@@ -3238,6 +3267,7 @@ function startController(code) {
       close(); const a = b.dataset.s;
       if (a === 'random') sendC({t: 'menu', id: 'random'});
       else if (a === 'manage') sendC({t: 'manage-open'});
+      else if (a === 'rechar') sendC({t: 'rechar'});
       else if (a === 'lang') sendC({t: 'lang'});
       else if (a === 'final') sendC({t: 'nav', to: 'final'});
     });
@@ -3255,10 +3285,10 @@ function startController(code) {
     switch (m.view) {
       case 'hello':
         me = {name: m.name, color: m.color, char: m.char, photo: okPhoto(m.photo) ? m.photo : ''}; if (m.lang) setLang(m.lang);
-        locked = !!m.locked; picking = !locked;
+        locked = !!m.locked; picking = !locked; changing = false;
         if (locked) { myChar = m.char || ''; myPhoto = me.photo; store.set('xmas3d-char', myChar); store.set('xmas3d-photo', myPhoto); shell(`<p class="msg">${esc(L('選好了！\n看大螢幕', 'All set!\nWatch the big screen'))}</p>`); }
         return;
-      case 'pick': if (picking) showPicker(m); return;
+      case 'pick': if (m.change) { picking = true; changing = true; } if (picking) showPicker(m); return;
       case 'lang': setLang(m.lang); return;
       case 'play': playJingle(+m.dur || 15); shell(`<p class="msg">${esc(L('音樂播放中 🎵\n停了就判定', 'Music playing 🎵\nJudge when it stops'))}</p>`); return;
       case 'startbtn': {
