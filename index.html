@@ -548,6 +548,26 @@ button.btn:disabled{background:#d9d0de;box-shadow:none;opacity:1;color:#fff}
 .pv .hs-act{position:static;margin:0;padding:0;background:none}
 .hs-cnt{display:inline-block;margin-left:10px;font-size:15px;line-height:1;padding:5px 10px;border-radius:999px;background:#f1eaf3;color:var(--hs-ink2,#6b6180);vertical-align:5px;letter-spacing:.04em}
 body.w3d:is([data-screen=home],[data-screen=intro],[data-screen=mode],[data-screen=signup]) #app{pointer-events:none}
+/* 第十一版：手機 navibar 左右對稱（兩邊都是圓形或膠囊，離外框 6px）、加入頁卡片 */
+.pad header{padding:6px;gap:10px;min-height:52px;background:rgba(255,255,255,.88)}
+.pad header .av.sm{width:40px;height:40px;font-size:17px;box-shadow:none;flex:none}
+.hd-ic{width:40px;height:40px;border-radius:50%;background:var(--red,#d8433c);color:#fff;display:grid;place-items:center;font-size:18px;flex:none}
+.hd-nm{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:16px}
+.hd-pl{margin-left:auto;background:#f1eaf3;border-radius:999px;height:40px;padding:0 16px;display:flex;align-items:center;font-size:14px;color:var(--ink-2);letter-spacing:.04em;white-space:nowrap;flex:none}
+.wk-mbtn{margin-left:auto;height:40px;padding:0 16px;font-size:14px;flex:none;min-height:0}
+.pv-lab{display:block;font-size:13px;color:var(--ink-2);letter-spacing:.12em;margin:20px 0 8px}
+.pad input.pv-in{width:100%;max-width:none;border:1px solid rgba(43,33,64,.18);border-radius:16px;background:#fff;height:54px;padding:0 16px;font-size:18px;text-align:left;color:var(--ink)}
+.pad input.pv-in:focus{outline:0;border-color:var(--ink);box-shadow:0 0 0 3px rgba(43,33,64,.08)}
+.pad input.pv-in.code{text-align:center;letter-spacing:.4em;font-size:22px;text-transform:uppercase}
+.pad input.pv-in.bad{border-color:#d8433c;box-shadow:0 0 0 3px rgba(216,67,60,.12)}
+.pv-err{color:#c0392b;font-size:15px;margin:8px 0 0;line-height:1.5}
+.pv-steps{display:flex;flex-direction:column;gap:8px}
+.pv-steps div{display:flex;align-items:center;gap:12px;background:#fff;border:1px solid var(--hs-line);border-radius:16px;padding:11px 14px;font-size:15px}
+.pv-steps em{font-style:normal;width:24px;height:24px;border-radius:50%;background:var(--hs-soft);display:grid;place-items:center;font-size:12px;color:var(--ink-2);flex:none}
+.pv-steps .on em{background:var(--tone);color:#fff}
+.pv-steps small{margin-left:auto;font-size:12px;color:var(--ink-2)}
+.pv-or{display:flex;align-items:center;gap:10px;color:var(--ink-2);font-size:13px}.pv-or:before,.pv-or:after{content:"";flex:1;height:1px;background:rgba(43,33,64,.15)}
+form.pv .hs-btn.btn{border-radius:999px;box-shadow:none;background:var(--ink);color:#fff}
 </style>
 </head>
 <body>
@@ -1639,7 +1659,11 @@ document.getElementById('snow').innerHTML = Array.from({length: 40}, () => {
   return `<i style="left:${Math.random()*100}%;width:${sz}px;height:${sz}px;opacity:${(.5 + Math.random() * .5).toFixed(2)};animation-duration:${8+Math.random()*10}s;animation-delay:-${Math.random()*18}s"></i>`;
 }).join('');
 
-if (roomFromUrl) startController(roomFromUrl.toUpperCase()); else startHost();
+// 手機直接打開網址（沒有房號）：讓他輸入房號；按「用這台開新房間」或加上 ?host 才會變成大螢幕
+const isPhone = matchMedia('(pointer: coarse)').matches && Math.min(innerWidth, innerHeight) < 760;
+if (roomFromUrl) startController(roomFromUrl.toUpperCase());
+else if (isPhone && !new URLSearchParams(location.search).has('host')) startController('');
+else startHost();
 
 /* =========================================================
    主畫面（投影機那台電腦）
@@ -2580,7 +2604,7 @@ function startHost() {
   function hsQR() {
     const url = joinUrl(), full = players.size >= CONFIG.maxPlayers;
     return `<div class="hs-qr">${qrSvg()}<div><b>${esc(full ? L('房間滿了', 'Room is full') : L('掃碼加入', 'Scan to join'))}</b>
-      <small>${esc(L('隨時都可以加入，或開網址輸入房號', 'Join anytime, or open the link and enter the room code'))}</small><span class="code num">${code}</span>
+      <small>${esc(L(`隨時都可以加入；或用手機打開 ${location.host}${location.pathname.replace(/index\.html$/, '')} 輸入房號`, `Join anytime, or open ${location.host}${location.pathname.replace(/index\.html$/, '')} on a phone and enter the code`))}</small><span class="code num">${code}</span>
       <div class="tools"><button id="bots" ${full ? 'disabled' : ''}>${esc(L('＋ 機器人', '+ Bot'))}</button>${list().some(p => p.bot) ? `<button id="clearbots">${esc(L('移除機器人', 'Remove bots'))}</button>` : ''}<a href="${esc(url)}" target="_blank">${esc(L('開測試手把', 'Test controller'))}</a></div>
       ${location.protocol === 'file:' ? `<small class="warn">${esc(L('現在是從電腦直接打開檔案，手機連不到，要放上網路才行。', 'Opened as a local file: phones cannot connect. Put it online first.'))}</small>` : ''}</div></div>`;
   }
@@ -3023,7 +3047,7 @@ function startController(code) {
   setInterval(() => sendC({t: 'ping'}), 3000);
 
   const shell = inner => {
-    $app.innerHTML = `<div class="pad"><header>${me ? `${avHTML(me, 'sm')}${esc(me.name)}` : esc(LX(CONFIG.title))}<span class="muted" style="margin-left:auto">${esc(L('房間', 'Room'))} ${esc(code)}</span></header><div class="stage">${inner}</div></div>`;
+    $app.innerHTML = `<div class="pad"><header>${me ? `${avHTML(me, 'sm')}<span class="hd-nm">${esc(me.name)}</span>` : `<span class="hd-ic">★</span><span class="hd-nm">${esc(LX(CONFIG.title))}</span>`}${code ? `<span class="hd-pl">${esc(L('房號', 'Room'))} ${esc(code)}</span>` : ''}</header><div class="stage">${inner}</div></div>`;
     return $app.querySelector('.stage');
   };
 
@@ -3052,16 +3076,32 @@ function startController(code) {
   }
 
   /* ---- 加入：先填名字，連上之後再選角色 ---- */
-  function askName(err) {
-    shell(`<h1 class="join-hero">${esc(LX(CONFIG.title))}</h1>
-      <form id="f" style="display:contents"><input id="name" type="text" maxlength="10" placeholder="${esc(L('你的名字', 'Your name'))}" value="${esc(store.get('xmas-name'))}" autocomplete="off">
-      <button class="btn wide" style="font-size:22px">${esc(L('加入', 'Join'))}</button></form>
-      <p class="muted" style="margin:0">${esc(L('加入之後選你的角色', 'You pick a character after joining'))}</p>
-      ${err ? `<p class="msg" style="font-size:18px">${esc(err)}</p>` : ''}`);
+  // 加入頁：掃 QR 進來的已經有房號，只要填名字；直接開網址的要自己輸入房號
+  function askName(err, badCode) {
+    const needCode = !code || badCode;
+    const st = shell(`<form id="f" class="pv" style="--tone:var(--red,#d8433c)" novalidate><div class="hs-card">
+      <p class="hs-kick">${esc(code && !badCode ? L(`房號 ${code}`, `Room ${code}`) : L('加入房間', 'Join a room'))}</p>
+      <h1 class="hs-title">${esc(LX(CONFIG.title))}</h1>
+      <p class="hs-desc">${esc(needCode ? L('房號在大螢幕左下角，4 個英文字母。', 'The room code is at the bottom-left of the big screen: 4 letters.') : L('輸入名字加入，用手機當搖桿玩。', 'Enter your name to join. Your phone is the controller.'))}</p>
+      ${needCode ? `<label class="pv-lab" for="room">${esc(L('房號', 'Room code'))}</label><input id="room" class="pv-in code ${badCode ? 'bad' : ''}" type="text" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" value="${esc(badCode || code || '')}" placeholder="ABCD">` : ''}
+      ${err ? `<p class="pv-err" id="err">${esc(err)}</p>` : ''}
+      <label class="pv-lab" for="name">${esc(L('你的名字', 'Your name'))}</label><input id="name" class="pv-in" type="text" maxlength="10" placeholder="${esc(L('你的名字', 'Your name'))}" value="${esc(store.get('xmas-name'))}" autocomplete="off">
+      ${needCode ? '' : `<p class="pv-lab">${esc(L('接下來', 'Next'))}</p><div class="pv-steps"><div class="on"><em>1</em>${esc(L('輸入名字', 'Enter your name'))}</div><div><em>2</em>${esc(L('選你的角色', 'Pick a character'))}<small>${esc(L('之後也能換', 'You can change it later'))}</small></div><div><em>3</em>${esc(L('看大螢幕開始玩', 'Watch the big screen'))}</div></div>`}
+      </div><div class="pv-sp"></div><div class="pv-btns"><button class="hs-btn btn" type="submit">${esc(L('加入', 'Join'))}</button>
+      ${roomFromUrl ? '' : `<div class="pv-or">${esc(L('或', 'or'))}</div><button class="hs-btn light" type="button" id="newRoom">${esc(L('用這台開新房間（當大螢幕）', 'Open a new room here (big screen)'))}</button>`}</div></form>`);
+    st.style.justifyContent = 'stretch';
+    const rm = document.getElementById('room');
+    if (rm) rm.oninput = () => { rm.value = rm.value.toUpperCase().replace(/[^A-Z]/g, ''); rm.classList.remove('bad'); };
+    const nr = document.getElementById('newRoom'); if (nr) nr.onclick = () => { location.search = '?host'; };
     document.getElementById('f').onsubmit = e => {
       e.preventDefault();
+      if (rm) {
+        const c = rm.value.trim().toUpperCase();
+        if (!/^[A-Z]{4}$/.test(c)) { rm.classList.add('bad'); rm.focus(); return; }
+        code = c; try { history.replaceState(null, '', location.pathname + '?room=' + c); } catch {}
+      }
       const name = document.getElementById('name').value.trim();
-      if (!name) return;
+      if (!name) { document.getElementById('name').focus(); return; }
       store.set('xmas-name', name);
       askMotion();   // 一定要在按鈕事件裡呼叫，iPhone 才會跳出「允許動作感應」
       myName = name; connect();
@@ -3169,7 +3209,7 @@ function startController(code) {
     peer.on('error', err => {
       if (my !== attempt) return;
       clearTimeout(watchdog);
-      if (err.type === 'peer-unavailable') wantConn = false, askName(L(`找不到房間 ${code}\n確認大螢幕上的房間碼`, `Room ${code} not found\nCheck the code on the big screen`));
+      if (err.type === 'peer-unavailable') wantConn = false, (() => { const bad = code; code = ''; askName(L(`找不到房間 ${bad}，請對照大螢幕左下角的房號再試一次。`, `Room ${bad} not found. Check the code at the bottom-left of the big screen.`), bad); })();
       else retry();
     });
   }
@@ -3220,11 +3260,11 @@ function startController(code) {
       if (m.lead) {
         st.querySelector('#wkGo').onclick = () => { const g = walkEl.m.games.find(x => x.id === walkEl.m.sel); if (g && g.ready) { sendC({t: 'menu', id: g.id}); shell(`<p class="msg">${esc(L('開始囉！看大螢幕', 'Here we go! Watch the screen'))}</p>`); } };
         const hd = $app.querySelector('.pad header'), mb = document.createElement('button'); mb.className = 'wk-mbtn'; mb.id = 'wkMenu';
-        const old = hd.querySelector('.muted'); if (old) old.remove(); hd.appendChild(mb);
+        const old = hd.querySelector('.hd-pl'); if (old) old.remove(); hd.appendChild(mb);
         mb.onclick = () => openSheet();
       } else {
         const hd = $app.querySelector('.pad header'), cb = document.createElement('button'); cb.className = 'wk-mbtn'; cb.id = 'wkChar'; cb.textContent = L('換角色', 'Change');
-        const old = hd && hd.querySelector('.muted'); if (old) old.remove(); if (hd) hd.appendChild(cb);
+        const old = hd && hd.querySelector('.hd-pl'); if (old) old.remove(); if (hd) hd.appendChild(cb);
         cb.onclick = () => sendC({t: 'rechar'});
         st.querySelectorAll('[data-e]').forEach(b => b.onclick = () => { sendC({t: 'emote', k: b.dataset.e}); if (navigator.vibrate) navigator.vibrate(8); });
       }
