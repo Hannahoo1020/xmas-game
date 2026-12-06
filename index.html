@@ -531,7 +531,7 @@ button.btn:disabled{background:#d9d0de;box-shadow:none;opacity:1;color:#fff}
 .wk-dots i{width:7px;height:7px;background:#e2dbe5;box-shadow:none}
 .wk-dots i.on{width:20px;border-radius:4px;background:var(--tone);box-shadow:none}
 .wk-go{border-radius:999px;background:var(--ink);font-size:18px;min-height:56px;box-shadow:none}
-.wk-go:disabled{background:#ddd5e0;box-shadow:none}
+.wk-go:disabled{background:#d9d0de;color:#8f849c;box-shadow:none}
 .wk-emo button{flex:1;background:#fff;box-shadow:inset 0 0 0 1px rgba(43,33,64,.22);min-height:52px;font-size:17px}
 .pv{width:100%;flex:1;display:flex;flex-direction:column;gap:14px;text-align:left}
 .pv .hs-card{flex:none;padding:22px;overflow:visible}
@@ -546,6 +546,7 @@ button.btn:disabled{background:#d9d0de;box-shadow:none;opacity:1;color:#fff}
 .hs-card{padding:24px 26px}.hs-sec{margin:18px 0 8px}.hs-quote{font-size:15px;line-height:1.65}
 .hs-act{position:sticky;bottom:-24px;margin:auto -26px -24px;padding:4px 26px 24px;background:linear-gradient(rgba(255,255,255,0),#fff 14px)}
 .pv .hs-act{position:static;margin:0;padding:0;background:none}
+.hs-cnt{display:inline-block;margin-left:10px;font-size:15px;line-height:1;padding:5px 10px;border-radius:999px;background:#f1eaf3;color:var(--hs-ink2,#6b6180);vertical-align:5px;letter-spacing:.04em}
 </style>
 </head>
 <body>
@@ -2513,9 +2514,9 @@ function startHost() {
     list().forEach(p => {
       if (!p.locked) return;   // 還在選角色
       if (p === Ld && managing) send(p, managerView());
-      else if (world && p === Ld) send(p, {view: 'walk', lead: true, sel: homeSel, games: GAMES.map(g => ({id: g.id, tone: g.tone, kick: `${gameNo(g)} ・ ${kindLong(g)}`, blurb: LX(BLURB[g.id] || g.desc), pills: hsPillList(g), title: LX(g.title), desc: isReady(g) ? LX(g.desc) : L(`要 ${g.min || 2} 人才能玩（現在 ${playable().length} 人）`, `Needs ${g.min || 2} players (now ${playable().length})`), ready: isReady(g)})), hasScore: list().some(q => q.score > 0), lang: LANG});
+      else if (world && p === Ld) send(p, {view: 'walk', lead: true, sel: homeSel, games: GAMES.map(g => ({id: g.id, tone: g.tone, kick: `${gameNo(g)} ・ ${kindLong(g)}`, blurb: LX(BLURB[g.id] || g.desc), pills: hsPillList(g), title: LX(g.title), desc: LX(g.desc), cnt: needCnt(g), ready: isReady(g)})), hasScore: list().some(q => q.score > 0), lang: LANG});
       else if (world) { const g = GAMES[world.islandOf(p.name)]; send(p, {view: 'walk', lead: false, isl: g ? {title: LX(g.title), tone: g.tone, kick: gameNo(g)} : null, leader: Ld ? Ld.name : ''}); }
-      else if (p === Ld) send(p, {view: 'menu', sel: homeSel, games: GAMES.map(g => ({id: g.id, tone: g.tone, title: LX(g.title), desc: isReady(g) ? LX(g.desc) : L(`要 ${g.min || 2} 人才能玩（現在 ${playable().length} 人）`, `Needs ${g.min || 2} players (now ${playable().length})`), ready: isReady(g)})), hasScore: list().some(q => q.score > 0)});
+      else if (p === Ld) send(p, {view: 'menu', sel: homeSel, games: GAMES.map(g => ({id: g.id, tone: g.tone, title: LX(g.title), desc: isReady(g) ? LX(g.desc) : `(${needCnt(g)})`, ready: isReady(g)})), hasScore: list().some(q => q.score > 0)});
       else send(p, {view: 'msg', text: Ld ? L(`請等待 ${Ld.name} 操作`, `Waiting for ${Ld.name} to pick a game`) : L('等待主控加入…', 'Waiting for a host…')});
     });
   }
@@ -2535,6 +2536,8 @@ function startHost() {
   };
   const CTRL = {reindeer: ['搖手機', 'Shake'], catch: ['◀ ▶ 左右', '◀ ▶ move'], santa: ['按顏色', 'Tap colors'], stairs: ['◀ ▶ 左右', '◀ ▶ move'], wrong: ['用嘴巴說', 'Say it out loud'], mirror: ['手機當後視鏡', 'Phone mirror'], blind: ['戴眼罩踏步', 'Blindfolded']};
   const SECS = () => ({reindeer: CONFIG.reindeer.timeLimit, catch: CONFIG.catchGifts.timeLimit, stairs: CONFIG.stairs.timeLimit, mirror: CONFIG.mirror.timeLimit});
+  // 人數不夠時顯示「目前人數/需要人數」，夠了就不顯示
+  const needCnt = g => isReady(g) ? '' : `${playable().length}/${g.min || 2}`;
   const gameNo = g => 'GAME ' + String(GAMES.indexOf(g) + 1).padStart(2, '0');
   const kindShort = g => g.kind === 'team' ? L('分隊', 'Teams') : g.kind === 'duel' ? L('雙人', '1 vs 1') : g.live ? L('現場', 'Live') : L('全員', 'All');
   const kindLong = g => g.kind === 'team' ? L('分隊比賽', 'Teams') : g.kind === 'duel' ? L('雙人對決', '1 vs 1') : g.live ? L('現場遊戲', 'Live game') : L('全員', 'Everyone');
@@ -2596,12 +2599,12 @@ function startHost() {
     // 沒有 3D 的時候（電腦不支援、或 3D 程式載不到）用平面的遊戲清單
     const tile = (id, ic, tone, name, sub, ok, cls = '') => `<button class="gtile ${cls}" data-g="${id}" ${ok ? '' : 'disabled'}><span class="ic" style="background:${tone}">${deco(ic)}</span><span><b>${esc(name)}</b><small>${esc(sub)}</small></span></button>`;
     const flat = world ? '' : `<div class="ggrid">${[tile('random', 'star', '', L('隨機遊戲', 'Random'), L('交給命運決定', 'Leave it to luck'), playable().length > 0, 'rand'),
-      ...GAMES.map(g => tile(g.id, g.icon, g.tone, LX(g.title), isReady(g) ? LX(g.desc) : L(`需要 ${g.min || 2} 人以上`, `Needs ${g.min || 2}+ players`), isReady(g)))].join('')}</div>`;
+      ...GAMES.map(g => tile(g.id, g.icon, g.tone, LX(g.title), isReady(g) ? LX(g.desc) : `(${needCnt(g)})`, isReady(g)))].join('')}</div>`;
     render(hsFrame('', '', homeSel, true, flat));
     $app.querySelectorAll('[data-g]').forEach(b => b.onclick = () => chooseGame(b.dataset.g));
     hsWire(showHome);
     if (world) {
-      world.setLabels(GAMES.map(g => isReady(g) ? LX(g.title) : L(`${LX(g.title)}（要 ${g.min || 2} 人）`, `${LX(g.title)} (needs ${g.min || 2})`)), GAMES.map(isReady));
+      world.setLabels(GAMES.map(g => isReady(g) ? LX(g.title) : `${LX(g.title)} (${needCnt(g)})`), GAMES.map(isReady));
       world.setLeader(leaderName);
       world.setPlayers(list().filter(ready));
       // 主控站在哪座島，就選那座島
@@ -2627,8 +2630,8 @@ function startHost() {
     } else {
       const ok = isReady(g);
       el.style.setProperty('--tone', g.tone);
-      el.innerHTML = `${hsHead(g, `${gameNo(g)} ・ ${kindLong(g)}`)}
-        <p class="hs-desc">${esc(ok ? LX(BLURB[g.id] || g.desc) : L(`需要 ${g.min || 2} 位選好角色的玩家（現在 ${playable().length} 位）`, `Needs ${g.min || 2}+ players with characters (now ${playable().length})`))}</p>
+      el.innerHTML = `<p class="hs-kick">${esc(`${gameNo(g)} ・ ${kindLong(g)}`)}</p><h1 class="hs-title">${esc(LX(g.title))}${ok ? '' : `<span class="hs-cnt num">${needCnt(g)}</span>`}</h1>
+        <p class="hs-desc">${esc(LX(BLURB[g.id] || g.desc))}</p>
         ${hsRule(g)}${hsPills(g)}
         <div class="hs-btns"><button class="hs-btn" id="goGame" ${ok ? '' : 'disabled'}>${esc(L('開始遊戲', 'Start game'))}</button>${rand('light')}</div>`;
       document.getElementById('goGame').onclick = () => chooseGame(g.id);
@@ -3204,7 +3207,7 @@ function startController(code) {
       const g = m.games.find(x => x.id === m.sel), i = m.games.findIndex(x => x.id === m.sel);
       st.parentElement.style.setProperty('--tone', g ? g.tone : '#5d5373'); st.style.setProperty('--knob', '#d8433c');
       card.className = 'wk-card' + (g ? '' : ' plain'); if (g) card.style.setProperty('--tone', g.tone);
-      card.innerHTML = g ? `<p class="hs-kick">${esc(L('你現在站在', 'You are on'))} ・ ${esc(g.kick || '')}</p><h1 class="hs-title">${esc(g.title)}</h1><p class="hs-desc">${esc(g.ready ? (g.blurb || g.desc) : g.desc)}</p>
+      card.innerHTML = g ? `<p class="hs-kick">${esc(L('你現在站在', 'You are on'))} ・ ${esc(g.kick || '')}</p><h1 class="hs-title">${esc(g.title)}${g.cnt ? `<span class="hs-cnt num">${esc(g.cnt)}</span>` : ''}</h1><p class="hs-desc">${esc(g.blurb || g.desc)}</p>
           ${g.pills && g.pills.length ? `<div class="hs-pills">${g.pills.map(x => `<span class="hs-pill"><i></i>${esc(x)}</span>`).join('')}</div>` : ''}<div class="wk-dots" id="wkDots"></div>`
         : `<p class="hs-kick">${esc(L('你是主控', 'You are the host'))}</p><h1 class="hs-title">${esc(L('走到一座島上', 'Walk to an island'))}</h1><div class="wk-dots" id="wkDots"></div>`;
       st.querySelector('#wkDots').innerHTML = m.games.map((x, k) => `<i class="${k === i ? 'on' : ''}" style="--tone:${x.tone}"></i>`).join('');
