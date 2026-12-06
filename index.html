@@ -441,6 +441,112 @@ button.btn:disabled{background:#d9d0de;box-shadow:none;opacity:1;color:#fff}
 .pc .opt{background:var(--paper-2);border-radius:16px;padding:16px 18px;text-align:left;display:flex;flex-direction:column;gap:4px;min-height:auto}
 .pc .opt b{font-weight:400;font-size:20px}
 .pc .opt span{font-size:14px;color:var(--ink-2)}
+/* ===== 第九版：政策島式左右面板（中間只留 3D） ===== */
+:root{--hs-l:clamp(340px,26vw,420px);--hs-r:clamp(320px,23.5vw,380px);--hs-gap:24px;--hs-line:rgba(43,33,64,.1);--hs-soft:#f6f1f5;--hs-ink2:#6b6180}
+.host.hs{padding:0;min-height:100vh}
+.hs-l{position:fixed;left:var(--hs-gap);top:var(--hs-gap);bottom:var(--hs-gap);width:var(--hs-l);display:flex;flex-direction:column;gap:14px;z-index:3;pointer-events:none}
+.hs-r{position:fixed;right:var(--hs-gap);top:var(--hs-gap);bottom:var(--hs-gap);width:var(--hs-r);z-index:3;display:flex;flex-direction:column;padding:24px 22px;overflow:hidden}
+.hs-card,.hs-r,.hs-qr{background:rgba(255,255,255,.96);border-radius:24px;box-shadow:0 14px 36px rgba(43,33,64,.14);pointer-events:auto;color:var(--ink)}
+.hs-card{flex:1;min-height:0;overflow:auto;padding:28px;display:flex;flex-direction:column;scrollbar-width:none}
+.hs-kick{font-size:13px;letter-spacing:.18em;color:var(--tone,var(--ink));margin:0}
+.hs-title{font-size:30px;line-height:1.25;margin:6px 0 0;font-weight:400}
+.hs-desc{font-size:16px;color:var(--hs-ink2);margin:10px 0 0;line-height:1.55}
+.hs-sec{font-size:13px;color:var(--hs-ink2);letter-spacing:.12em;margin:22px 0 10px}
+.hs-quote{margin:0;padding:2px 0 2px 16px;border-left:3px solid var(--tone,var(--ink));font-size:16px;line-height:1.7}
+.hs-pills{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.hs-pill{border:1px solid var(--hs-line);border-radius:999px;padding:4px 14px;font-size:14px;background:#fff;display:inline-flex;align-items:center;gap:6px}
+.hs-pill i{width:8px;height:8px;border-radius:50%;background:var(--tone,var(--ink))}
+.hs-rows{display:flex;flex-direction:column;gap:8px}
+.hs-row{display:flex;align-items:center;gap:12px;background:#fff;border:1px solid var(--hs-line);border-radius:16px;padding:12px 16px;font-size:16px;color:var(--ink);text-align:left;min-height:0;font-family:inherit;width:100%}
+.hs-row .dot{width:9px;height:9px;border-radius:50%;background:var(--tc,var(--tone,var(--ink)));flex:none}
+.hs-row .sub{margin-left:auto;font-size:13px;color:var(--hs-ink2)}
+.hs-row.big{flex-direction:column;align-items:flex-start;gap:2px;position:relative;padding:14px 40px 14px 18px;cursor:pointer}
+.hs-row.big b{font-weight:400;font-size:18px}.hs-row.big span{font-size:13px;color:var(--hs-ink2)}
+.hs-row.big .chev{position:absolute;right:16px;top:50%;transform:translateY(-50%);color:var(--hs-ink2);font-size:18px;font-style:normal}
+.hs-row.big:hover{border-color:var(--tone,var(--ink))}
+.hs-row .av.sm{width:28px;height:28px;font-size:13px;box-shadow:none}
+.hs-mem{display:flex;gap:4px;flex-wrap:wrap;margin-left:auto}
+.hs-btns{display:flex;gap:10px;margin-top:20px}
+.hs-btn{flex:1;border:0;font:inherit;font-size:17px;border-radius:999px;min-height:52px;padding:0 22px;background:var(--ink);color:#fff;cursor:pointer}
+.hs-btn.light{background:#fff;color:var(--ink);box-shadow:inset 0 0 0 1px rgba(43,33,64,.22)}
+.hs-btn:disabled{background:#ddd5e0;color:#fff;cursor:default}
+.hs-note{font-size:13px;color:var(--hs-ink2);margin:10px 0 0;text-align:center}
+.hs-count{display:flex;align-items:center;gap:14px;margin-top:20px;background:var(--hs-soft);border-radius:16px;padding:12px 16px}
+.hs-count b{font-weight:400;width:40px;height:40px;border-radius:50%;background:var(--tone,var(--ink));color:#fff;display:grid;place-items:center;font-size:20px;flex:none}
+.hs-count .bar{flex:1;height:6px;border-radius:3px;background:#e7dfe9;overflow:hidden}
+.hs-count .bar i{display:block;height:100%;width:0;background:var(--tone,var(--ink));transition:width 1s linear}
+.hs-count span{font-size:15px}
+.hs-slots{display:flex;gap:10px}
+.hs-slot{flex:1;border:1.5px dashed rgba(43,33,64,.25);border-radius:18px;min-height:128px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;text-align:center;font-size:14px;color:var(--hs-ink2);background:transparent;font-family:inherit;padding:10px}
+.hs-slot.on{border:1.5px solid var(--tone,var(--ink));background:#fff;color:var(--ink);cursor:pointer}
+.hs-slot .av.lg{width:84px;height:84px;font-size:36px;box-shadow:none}
+.hs-vs{font-style:normal;color:var(--hs-ink2);align-self:center;font-size:14px}
+.hs-watch{display:flex;gap:6px;flex-wrap:wrap}
+.hs-watch button{border:0;background:none;padding:0;min-height:0;cursor:pointer;border-radius:50%}
+.hs-watch .av.sm{width:32px;height:32px;box-shadow:none}
+.hs-qr{flex:none;display:flex;gap:16px;align-items:center;padding:16px 20px}
+.hs-qr svg{width:96px;height:96px;flex:none;display:block}
+.hs-qr b{font-weight:400;font-size:16px;display:block}
+.hs-qr small{display:block;font-size:13px;color:var(--hs-ink2);line-height:1.4}
+.hs-qr .code{font-size:22px;letter-spacing:.14em;margin-top:4px;display:block}
+.hs-qr .tools{display:flex;gap:10px;margin-top:6px;flex-wrap:wrap}
+.hs-qr .tools button,.hs-qr .tools a{border:0;background:none;padding:0;min-height:0;font:inherit;font-size:12px;color:var(--hs-ink2);text-decoration:underline;cursor:pointer}
+.hs-qr .tools button:disabled{opacity:.4}
+.hs-qr .warn{color:#b0362f}
+.hs-brand{font-size:26px;margin:0;font-weight:400;line-height:1.3}
+.hs-r>p{margin:2px 0 0;color:var(--hs-ink2);font-size:14px}
+.hs-r>p.hs-sec{margin:22px 0 10px;font-size:13px}
+.hs-lb{display:flex;flex-direction:column;gap:3px;overflow:auto;min-height:0;flex:0 1 auto;scrollbar-width:none}
+.hs-lbr{display:flex;align-items:center;gap:10px;font-size:15px;padding:3px 6px;border-radius:12px;position:relative}
+.hs-lbr .n{width:20px;color:var(--hs-ink2);font-size:13px;text-align:center;flex:none}
+.hs-lbr .av.sm{width:30px;height:30px;box-shadow:none;flex:none}
+.hs-lbr .nm{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hs-lbr .nm small{color:var(--hs-ink2);font-size:12px;margin-left:6px}
+.hs-lbr .host-t{font-size:11px;border-radius:999px;background:var(--ink);color:#fff;padding:1px 8px;margin-left:6px;vertical-align:2px}
+.hs-lbr .s{margin-left:auto;font-size:15px}
+.hs-lbr.top{background:var(--hs-soft)}
+.hs-lbr.off{opacity:.45}
+.hs-lbr.bump .s{animation:pop .6s}
+.hs-lbr .kick{position:absolute;right:-4px;top:50%;transform:translateY(-50%);opacity:0;border:0;background:#fff;border-radius:50%;width:24px;height:24px;min-height:0;padding:0;font-size:11px;color:var(--hs-ink2);box-shadow:0 2px 6px rgba(43,33,64,.2);cursor:pointer}
+.hs-lbr:hover .kick{opacity:1}
+.hs-empty{font-size:14px;color:var(--hs-ink2);margin:4px 0}
+.hs-gl{display:flex;flex-direction:column;gap:4px;margin-top:2px}
+.hs-gi{display:flex;align-items:center;gap:12px;border-radius:14px;padding:7px 12px;font-size:15px;border:1px solid transparent;background:none;font-family:inherit;color:var(--ink);text-align:left;min-height:0;width:100%;cursor:pointer}
+.hs-gi em{font-style:normal;font-size:12px;color:var(--hs-ink2);width:20px;flex:none}
+.hs-gi .dot{width:9px;height:9px;border-radius:50%;background:var(--t);flex:none}
+.hs-gi small{margin-left:auto;font-size:12px;color:var(--hs-ink2);white-space:nowrap}
+.hs-gi.on{background:#fff;border-color:var(--t);box-shadow:0 4px 14px rgba(43,33,64,.08)}
+.hs-gi:disabled{cursor:default;opacity:.5}.hs-gi.on:disabled{opacity:1}
+.hs-r .hs-sec:first-of-type{margin-top:18px}
+.hs-top{position:fixed;top:var(--hs-gap);left:calc((var(--hs-gap) + var(--hs-l) + 100vw - var(--hs-gap) - var(--hs-r)) / 2);transform:translateX(-50%);display:flex;gap:6px;align-items:center;background:rgba(255,255,255,.92);border-radius:999px;padding:6px;box-shadow:0 14px 36px rgba(43,33,64,.14);z-index:3;pointer-events:auto;white-space:nowrap}
+.hs-top button{border:0;background:none;font:inherit;font-size:14px;color:var(--ink);border-radius:999px;padding:6px 14px;min-height:0;cursor:pointer}
+.hs-top button[aria-pressed=true]{background:var(--ink);color:#fff}
+.hs-top .rm{font-size:14px;padding:6px 14px;letter-spacing:.08em}
+.hs .ggrid{position:fixed;left:calc(var(--hs-gap) * 2 + var(--hs-l));right:calc(var(--hs-gap) * 2 + var(--hs-r));top:96px;pointer-events:auto}
+@media (max-width:900px){:root{--hs-l:calc(100vw - 32px);--hs-gap:16px}.hs-l{position:relative;left:auto;top:auto;bottom:auto;margin:80px 16px 16px}.hs-r{position:relative;right:auto;top:auto;bottom:auto;margin:0 16px 16px;width:auto}.hs-top{left:50%}}
+/* 第九版：手機也用同一套卡片 */
+.wk-card,.wk-card.plain{color:var(--ink);background:rgba(255,255,255,.96);border-radius:24px;padding:22px;box-shadow:0 14px 36px rgba(43,33,64,.14)}
+.wk-card .hs-title,.pv .hs-title{font-size:26px}
+.wk-card .wk-dots{margin-top:16px}
+.wk-dots i{width:7px;height:7px;background:#e2dbe5;box-shadow:none}
+.wk-dots i.on{width:20px;border-radius:4px;background:var(--tone);box-shadow:none}
+.wk-go{border-radius:999px;background:var(--ink);font-size:18px;min-height:56px;box-shadow:none}
+.wk-go:disabled{background:#d9d0de;color:#8f849c;box-shadow:none}
+.wk-emo button{flex:1;background:#fff;box-shadow:inset 0 0 0 1px rgba(43,33,64,.22);min-height:52px;font-size:17px}
+.pv{width:100%;flex:1;display:flex;flex-direction:column;gap:14px;text-align:left}
+.pv .hs-card{flex:none;padding:22px;overflow:visible}
+.pv-sp{flex:1}
+.pv-btns{display:flex;flex-direction:column;gap:10px}
+.pv-btns .hs-btn{flex:none;width:100%;min-height:56px;font-size:18px}
+.pv-wait{margin-top:16px;background:var(--hs-soft);border-radius:16px;padding:12px 14px;font-size:14px}
+.pv-vs{margin:0;font-size:18px}
+.pv-slot{min-height:96px}
+.pv .hs-slot .av.sm{width:48px;height:48px;font-size:22px;box-shadow:none}
+.hs-btn:disabled{background:#e3dbe7;color:#8f849c}
+.hs-card{padding:24px 26px}.hs-sec{margin:18px 0 8px}.hs-quote{font-size:15px;line-height:1.65}
+.hs-act{position:sticky;bottom:-24px;margin:auto -26px -24px;padding:4px 26px 24px;background:linear-gradient(rgba(255,255,255,0),#fff 14px)}
+.pv .hs-act{position:static;margin:0;padding:0;background:none}
+.hs-cnt{display:inline-block;margin-left:10px;font-size:15px;line-height:1;padding:5px 10px;border-radius:999px;background:#f1eaf3;color:var(--hs-ink2,#6b6180);vertical-align:5px;letter-spacing:.04em}
 </style>
 </head>
 <body>
@@ -1166,11 +1272,14 @@ function makeWorld(canvas, flagsEl, games, onPick) {
   function resize() {
     const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); cam.aspect = w / h;
     const v = cam.fov * Math.PI / 360;
-    // 兩側有 QR 和排行榜，所以用中間的寬度來算要拉多遠
-    const side = w > 900 ? Math.min(.42, 600 / w) : 0, hf = Math.atan(Math.tan(v) * cam.aspect * (1 - side));
-    overview = 13.5 / Math.sin(Math.min(v, hf)) * .8;
+    // 左右各有一塊面板（跟 CSS 的 --hs-l / --hs-r 一樣寬），3D 放在中間空出來的地方
+    const cl = (a, x, b) => Math.min(b, Math.max(a, x));
+    const pl = w > 900 ? 48 + cl(340, w * .26, 420) : 0, pr = w > 900 ? 48 + cl(320, w * .235, 380) : 0;
+    const side = (pl + pr) / w, hf = Math.atan(Math.tan(v) * cam.aspect * (1 - side));
+    overview = 13.5 / Math.sin(Math.min(v, hf)) * (side ? .92 : .8);
     distGoal = close ? overview * .62 : sel < 0 ? overview : overview * .86;
-    if (shift) cam.setViewOffset(w, h, 0, h * shift, w, h); else cam.clearViewOffset();
+    const dx = (pr - pl) / 2;
+    if (shift || dx) cam.setViewOffset(w, h, dx, h * shift, w, h); else cam.clearViewOffset();
     cam.updateProjectionMatrix();
   }
   addEventListener('resize', resize);
@@ -1187,7 +1296,7 @@ function makeWorld(canvas, flagsEl, games, onPick) {
     const G = games[i], I = islands[i];
     if (!opt.quiet) { I.t = 0; I.pop.visible = true; }
     ring.visible = true; ring.position.set(I.c.x, .32, I.c.z); ring.material.color.set(G.tone);
-    close = !!opt.close; shift = close ? .16 : 0;
+    close = !!opt.close; shift = 0;
     targetGoal.copy(I.c).multiplyScalar(close ? 1 : .45); if (close) targetGoal.y = 1.4;
     resize();
   }
@@ -1540,7 +1649,8 @@ function startHost() {
   const render = html => {
     document.body.dataset.screen = screen;
     if (world) world.setMode(screen === 'home' || screen === 'spin' ? screen : ['intro', 'mode', 'signup'].includes(screen) ? 'intro' : 'off');
-    $app.innerHTML = `<div class="host">${html}</div>${screen !== 'home' && code && players.size < CONFIG.maxPlayers && !(current && current.game.live) && !(screen === 'results') ? `<div class="mini-qr">${qrSvg()}<span>${esc(L('掃我加入', 'Scan to join'))} <b>${code}</b></span></div>` : ''}`;
+    const hs = html.includes('class="hs-l"');
+    $app.innerHTML = `<div class="host${hs ? ' hs' : ''}">${html}</div>${!hs && screen !== 'home' && code && players.size < CONFIG.maxPlayers && !(current && current.game.live) && !(screen === 'results') ? `<div class="mini-qr">${qrSvg()}<span>${esc(L('掃我加入', 'Scan to join'))} <b>${code}</b></span></div>` : ''}`;
   };
   const chip = () => `<div class="room-chip">${esc(L('房間', 'Room'))} <b class="num">${code}</b></div>`;
   const leader = () => players.get(leaderName);
@@ -2404,69 +2514,97 @@ function startHost() {
     list().forEach(p => {
       if (!p.locked) return;   // 還在選角色
       if (p === Ld && managing) send(p, managerView());
-      else if (world && p === Ld) send(p, {view: 'walk', lead: true, sel: homeSel, games: GAMES.map(g => ({id: g.id, tone: g.tone, title: LX(g.title), desc: isReady(g) ? LX(g.desc) : L(`要 ${g.min || 2} 人才能玩（現在 ${playable().length} 人）`, `Needs ${g.min || 2} players (now ${playable().length})`), ready: isReady(g)})), hasScore: list().some(q => q.score > 0), lang: LANG});
-      else if (world) { const g = GAMES[world.islandOf(p.name)]; send(p, {view: 'walk', lead: false, isl: g ? {title: LX(g.title), tone: g.tone} : null, leader: Ld ? Ld.name : ''}); }
-      else if (p === Ld) send(p, {view: 'menu', sel: homeSel, games: GAMES.map(g => ({id: g.id, tone: g.tone, title: LX(g.title), desc: isReady(g) ? LX(g.desc) : L(`要 ${g.min || 2} 人才能玩（現在 ${playable().length} 人）`, `Needs ${g.min || 2} players (now ${playable().length})`), ready: isReady(g)})), hasScore: list().some(q => q.score > 0)});
+      else if (world && p === Ld) send(p, {view: 'walk', lead: true, sel: homeSel, games: GAMES.map(g => ({id: g.id, tone: g.tone, kick: `${gameNo(g)} ・ ${kindLong(g)}`, blurb: LX(BLURB[g.id] || g.desc), pills: hsPillList(g), title: LX(g.title), desc: LX(g.desc), cnt: needCnt(g), ready: isReady(g)})), hasScore: list().some(q => q.score > 0), lang: LANG});
+      else if (world) { const g = GAMES[world.islandOf(p.name)]; send(p, {view: 'walk', lead: false, isl: g ? {title: LX(g.title), tone: g.tone, kick: gameNo(g)} : null, leader: Ld ? Ld.name : ''}); }
+      else if (p === Ld) send(p, {view: 'menu', sel: homeSel, games: GAMES.map(g => ({id: g.id, tone: g.tone, title: LX(g.title), desc: isReady(g) ? LX(g.desc) : `(${needCnt(g)})`, ready: isReady(g)})), hasScore: list().some(q => q.score > 0)});
       else send(p, {view: 'msg', text: Ld ? L(`請等待 ${Ld.name} 操作`, `Waiting for ${Ld.name} to pick a game`) : L('等待主控加入…', 'Waiting for a host…')});
     });
   }
 
   const prevScores = {};
+  /* ===== 第九版：政策島式左右面板 =====
+     左：選到的遊戲卡（規則都寫在這裡），下面固定一張「掃碼加入」小卡
+     右：排行榜＋遊戲列表；上方中間：畫質、語言、房號 */
+  const BLURB = {
+    reindeer: ['搖手機讓你的麋鹿拉著雪橇衝線。', 'Shake your phone so your reindeer pulls your sled to the line.'],
+    catch: ['雪橇接住掉下來的禮物，躲開煤炭。', 'Catch the falling gifts with your sled, dodge the coal.'],
+    santa: ['聖誕老人說哪個顏色，就按別的顏色。', 'Tap any color except the one Santa says.'],
+    stairs: ['兩個薑餅人一起往下跳，看誰撐得久。', 'Two gingerbread runners drop down the stairs. Last one standing wins.'],
+    wrong: ['輪流說錯的答案，說對就出局。', 'Take turns giving wrong answers. Say a right one and you are out.'],
+    mirror: ['背對瓶子，用手機當後視鏡投筷子。', 'Back to the bottle, use your phone as a mirror to drop chopsticks in.'],
+    blind: ['戴眼罩踏步，音樂停時還在圈裡就成功。', 'Step blindfolded. Still in your circle when the music stops? Success.']
+  };
+  const CTRL = {reindeer: ['搖手機', 'Shake'], catch: ['◀ ▶ 左右', '◀ ▶ move'], santa: ['按顏色', 'Tap colors'], stairs: ['◀ ▶ 左右', '◀ ▶ move'], wrong: ['用嘴巴說', 'Say it out loud'], mirror: ['手機當後視鏡', 'Phone mirror'], blind: ['戴眼罩踏步', 'Blindfolded']};
+  const SECS = () => ({reindeer: CONFIG.reindeer.timeLimit, catch: CONFIG.catchGifts.timeLimit, stairs: CONFIG.stairs.timeLimit, mirror: CONFIG.mirror.timeLimit});
+  // 人數不夠時顯示「目前人數/需要人數」，夠了就不顯示
+  const needCnt = g => isReady(g) ? '' : `${playable().length}/${g.min || 2}`;
+  const gameNo = g => 'GAME ' + String(GAMES.indexOf(g) + 1).padStart(2, '0');
+  const kindShort = g => g.kind === 'team' ? L('分隊', 'Teams') : g.kind === 'duel' ? L('雙人', '1 vs 1') : g.live ? L('現場', 'Live') : L('全員', 'All');
+  const kindLong = g => g.kind === 'team' ? L('分隊比賽', 'Teams') : g.kind === 'duel' ? L('雙人對決', '1 vs 1') : g.live ? L('現場遊戲', 'Live game') : L('全員', 'Everyone');
+  const hsPillList = g => {
+    const n = playable().length, s = SECS()[g.id];
+    return [g.kind === 'duel' ? L('1 對 1', '1 vs 1') : g.kind === 'team' ? L(`兩隊・${n} 人`, `2 teams · ${n}`) : L(`全員 ${n} 人`, `All ${n} players`), CTRL[g.id] ? LX(CTRL[g.id]) : '', s ? L(`${s} 秒`, `${s} s`) : ''].filter(Boolean);
+  };
+  const hsPills = g => {
+    const a = hsPillList(g);
+    return `<div class="hs-pills">${a.map(x => `<span class="hs-pill"><i></i>${esc(x)}</span>`).join('')}</div>`;
+  };
+  const hsRule = g => `<p class="hs-sec">${esc(L('怎麼玩', 'How to play'))}</p><p class="hs-quote">${esc(LX(g.rule))}</p>`;
+  const hsHead = (g, kick) => `<p class="hs-kick">${esc(kick)}</p><h1 class="hs-title">${esc(LX(g.title))}</h1>`;
+  function hsTop() {
+    return `<div class="hs-top">${world ? `<button id="qual">${esc(world.isLow() ? L('畫質・省電', 'Graphics · saver') : L('畫質・高', 'Graphics · high'))}</button>` : ''}
+      <button data-lang="zh" aria-pressed="${LANG === 'zh'}">中文</button><button data-lang="en" aria-pressed="${LANG === 'en'}">EN</button>
+      <span class="rm">${esc(L('房號', 'Room'))} <b class="num" style="font-weight:400">${code}</b></span></div>`;
+  }
+  function hsQR() {
+    const url = joinUrl(), full = players.size >= CONFIG.maxPlayers;
+    return `<div class="hs-qr">${qrSvg()}<div><b>${esc(full ? L('房間滿了', 'Room is full') : L('掃碼加入', 'Scan to join'))}</b>
+      <small>${esc(L('隨時都可以加入，或開網址輸入房號', 'Join anytime, or open the link and enter the room code'))}</small><span class="code num">${code}</span>
+      <div class="tools"><button id="bots" ${full ? 'disabled' : ''}>${esc(L('＋ 機器人', '+ Bot'))}</button>${list().some(p => p.bot) ? `<button id="clearbots">${esc(L('移除機器人', 'Remove bots'))}</button>` : ''}<a href="${esc(url)}" target="_blank">${esc(L('開測試手把', 'Test controller'))}</a></div>
+      ${location.protocol === 'file:' ? `<small class="warn">${esc(L('現在是從電腦直接打開檔案，手機連不到，要放上網路才行。', 'Opened as a local file: phones cannot connect. Put it online first.'))}</small>` : ''}</div></div>`;
+  }
+  function hsRight(selId, home) {
+    const ranked = list().sort((a, b) => b.score - a.score);
+    const rows = ranked.map((p, i) => {
+      const bump = prevScores[p.name] != null && prevScores[p.name] !== p.score; prevScores[p.name] = p.score;
+      return `<div class="hs-lbr ${i === 0 && p.score > 0 ? 'top' : ''} ${p.online ? '' : 'off'} ${bump ? 'bump' : ''}"><span class="n num">${i + 1}</span>${avHTML(p, 'sm')}
+        <span class="nm">${esc(p.name)}${p.name === leaderName ? `<span class="host-t">${esc(L('主控', 'Host'))}</span>` : ''}${ready(p) ? '' : `<small>${esc(L('選角色中…', 'choosing…'))}</small>`}</span>
+        <span class="s num">${p.score}</span><button class="kick" data-kick="${esc(p.name)}" aria-label="${esc(L('移除', 'Remove'))} ${esc(p.name)}">✕</button></div>`;
+    }).join('') || `<p class="hs-empty">${esc(L('還沒有人加入，掃左下角的 QR code 就能加入。', 'Nobody here yet. Scan the QR code to join.'))}</p>`;
+    return `<aside class="hs-r"><h2 class="hs-brand">${esc(LX(CONFIG.title))}</h2><p>${esc(L('總分決定挑禮物的順序', 'Total score decides who picks a gift first'))}</p>
+      <p class="hs-sec">${esc(L(`排行榜・${players.size} / ${CONFIG.maxPlayers} 人`, `Leaderboard · ${players.size} / ${CONFIG.maxPlayers}`))}</p><div class="hs-lb">${rows}</div>
+      <p class="hs-sec">${esc(L('遊戲', 'Games'))}</p><div class="hs-gl">${GAMES.map((g, i) => `<button class="hs-gi ${g.id === selId ? 'on' : ''}" style="--t:${g.tone}" data-gsel="${g.id}" ${home ? '' : 'disabled'}><em class="num">${String(i + 1).padStart(2, '0')}</em><span class="dot"></span>${esc(LX(g.title))}<small>${esc(kindShort(g))}</small></button>`).join('')}</div></aside>`;
+  }
+  function hsFrame(left, tone, selId, home, extra = '') {
+    return `${hsTop()}<div class="hs-l"><section class="hs-card" id="gtag" aria-live="polite" ${tone ? `style="--tone:${tone}"` : ''}>${left}</section>${hsQR()}</div>${hsRight(selId, home)}${extra}`;
+  }
+  // 面板共用的按鈕：redraw = 換語言／畫質後要重畫哪個畫面
+  function hsWire(redraw) {
+    $app.querySelectorAll('[data-lang]').forEach(b => b.onclick = () => { setLang(b.dataset.lang); list().forEach(p => send(p, {view: 'lang', lang: LANG})); redraw(); });
+    const qb = document.getElementById('qual'); if (qb) qb.onclick = () => { world.setLow(!world.isLow()); redraw(); };
+    document.getElementById('bots').onclick = () => { addBot(); redraw(); };
+    const cb = document.getElementById('clearbots'); if (cb) cb.onclick = () => { list().filter(q => q.bot).forEach(q => players.delete(q.name)); redraw(); };
+    $app.querySelectorAll('[data-kick]').forEach(b => b.onclick = () => {
+      const n = b.dataset.kick, q = players.get(n);
+      if (q && !q.bot && !confirm(L(`確定要把 ${n} 踢出房間嗎？`, `Kick ${n} out of the room?`))) return;
+      kick(n); redraw();
+    });
+    $app.querySelectorAll('[data-gsel]').forEach(b => b.onclick = () => focusGame(b.dataset.gsel));
+  }
+
   function showHome() {
     const url = joinUrl();
     screen = 'home';
     const Ld = leader();
-    const ranked = list().sort((a, b) => b.score - a.score);
-    const max = Math.max(1, ...ranked.map(p => p.score));
-    const rows = ranked.map((p, i) => {
-      const bump = prevScores[p.name] != null && prevScores[p.name] !== p.score; prevScores[p.name] = p.score;
-      return `<div class="lrow ${i === 0 && p.score > 0 ? 'first' : ''} ${p.online ? '' : 'off'} ${bump ? 'bump' : ''}">
-        <span class="rk num">${i + 1}</span>${avHTML(p, 'sm')}
-        <span class="who"><span class="nm">${esc(p.name)}${p.name === leaderName ? `<span class="hosttag">${esc(L('主控', 'Host'))}</span>` : ''}${ready(p) ? '' : `<small>${esc(L('選角色中…', 'choosing…'))}</small>`}</span>
-          <span class="track2"><i style="width:${Math.round(p.score / max * 100)}%;background:${p.color}"></i></span></span>
-        <span class="sc num">${p.score}</span>
-        <button class="kick" data-kick="${esc(p.name)}" title="${esc(p.bot ? L('刪除機器人', 'Remove bot') : L('踢出房間', 'Kick'))}" aria-label="${esc(L('移除', 'Remove'))} ${esc(p.name)}">✕</button></div>`;
-    }).join('') || `<p class="muted" style="margin:8px 0">${esc(L('還沒有人加入。掃左邊的 QR code 就能加入。', 'Nobody here yet. Scan the QR code to join.'))}</p>`;
     // 沒有 3D 的時候（電腦不支援、或 3D 程式載不到）用平面的遊戲清單
     const tile = (id, ic, tone, name, sub, ok, cls = '') => `<button class="gtile ${cls}" data-g="${id}" ${ok ? '' : 'disabled'}><span class="ic" style="background:${tone}">${deco(ic)}</span><span><b>${esc(name)}</b><small>${esc(sub)}</small></span></button>`;
     const flat = world ? '' : `<div class="ggrid">${[tile('random', 'star', '', L('隨機遊戲', 'Random'), L('交給命運決定', 'Leave it to luck'), playable().length > 0, 'rand'),
-      ...GAMES.map(g => tile(g.id, g.icon, g.tone, LX(g.title), isReady(g) ? LX(g.desc) : L(`需要 ${g.min || 2} 人以上`, `Needs ${g.min || 2}+ players`), isReady(g)))].join('')}</div>`;
-    const local = location.protocol === 'file:'
-      ? `<div class="note">${esc(L('現在是從電腦直接打開檔案，手機掃了連不到。要放上網路才行。', 'This file is opened locally, so phones cannot connect. Put it online first.'))}</div>` : '';
-    render(`
-      <header class="h-title"><h1>${esc(LX(CONFIG.title))}</h1>
-        <p>${esc(Ld ? L(`${Ld.name} 用手機選遊戲，也可以直接點小島`, `${Ld.name} picks on their phone, or click an island`) : L('第一個選好角色的人會成為主控，用手機選遊戲', 'The first player to pick a character becomes the host'))}</p></header>
-      <div class="h-tools">
-        ${world ? `<button class="btn ghost mini-btn" id="qual">${esc(world.isLow() ? L('畫質：省電', 'Graphics: saver') : L('畫質：高', 'Graphics: high'))}</button>` : ''}
-        <div class="lang" role="group" aria-label="Language"><button data-lang="zh" aria-pressed="${LANG === 'zh'}">中文</button><button data-lang="en" aria-pressed="${LANG === 'en'}">EN</button></div>${chip()}</div>
-      <div class="join-card panel">${qrSvg()}
-        <p>${esc(L('手機掃描加入', 'Scan to join'))}</p><div class="code">${code}</div><small>${esc(url)}</small>
-        <div class="row2">
-          <button class="btn ghost mini-btn" id="bots" ${players.size >= CONFIG.maxPlayers ? 'disabled' : ''}>${esc(L('＋ 機器人', '+ Bot'))}</button>
-          ${list().some(p => p.bot) ? `<button class="btn ghost mini-btn" id="clearbots">${esc(L('移除機器人', 'Remove bots'))}</button>` : ''}
-          <a class="btn ghost mini-btn" href="${esc(url)}" target="_blank" style="text-decoration:none;display:inline-flex;align-items:center">${esc(L('開測試手把', 'Test controller'))}</a>
-        </div>${local}</div>
-      <aside class="lb panel">
-        <div class="lb-head"><h2>${esc(L('即時排行榜', 'Live leaderboard'))}</h2><small>${esc(L(`${players.size} / ${CONFIG.maxPlayers} 人`, `${players.size} / ${CONFIG.maxPlayers} players`))}</small></div>
-        ${rows}
-        <div class="lb-foot">${esc(L('最後依排名順序挑禮物', 'Highest score picks a gift first'))}</div>
-      </aside>
-      ${flat}
-      <section class="gtag panel" id="gtag" aria-live="polite"></section>`);
+      ...GAMES.map(g => tile(g.id, g.icon, g.tone, LX(g.title), isReady(g) ? LX(g.desc) : `(${needCnt(g)})`, isReady(g)))].join('')}</div>`;
+    render(hsFrame('', '', homeSel, true, flat));
     $app.querySelectorAll('[data-g]').forEach(b => b.onclick = () => chooseGame(b.dataset.g));
-    $app.querySelectorAll('[data-lang]').forEach(b => b.onclick = () => { setLang(b.dataset.lang); list().forEach(p => send(p, {view: 'lang', lang: LANG})); showHome(); });
-    document.getElementById('bots').onclick = () => { addBot(); showHome(); };
-    const cb = document.getElementById('clearbots');
-    if (cb) cb.onclick = () => { list().filter(q => q.bot).forEach(q => players.delete(q.name)); showHome(); };
-    const qb = document.getElementById('qual');
-    if (qb) qb.onclick = () => { world.setLow(!world.isLow()); showHome(); };
-    $app.querySelectorAll('[data-kick]').forEach(b => b.onclick = () => {
-      const n = b.dataset.kick, q = players.get(n);
-      if (q && !q.bot && !confirm(L(`確定要把 ${n} 踢出房間嗎？`, `Kick ${n} out of the room?`))) return;
-      kick(n); showHome();
-    });
+    hsWire(showHome);
     if (world) {
-      world.setLabels(GAMES.map(g => isReady(g) ? LX(g.title) : L(`${LX(g.title)}（要 ${g.min || 2} 人）`, `${LX(g.title)} (needs ${g.min || 2})`)), GAMES.map(isReady));
+      world.setLabels(GAMES.map(g => isReady(g) ? LX(g.title) : `${LX(g.title)} (${needCnt(g)})`), GAMES.map(isReady));
       world.setLeader(leaderName);
       world.setPlayers(list().filter(ready));
       // 主控站在哪座島，就選那座島
@@ -2474,27 +2612,31 @@ function startHost() {
       if (!homeSel && li >= 0) homeSel = GAMES[li].id;
       if (homeSel && world.sel < 0) world.select(GAMES.findIndex(g => g.id === homeSel));
     }
-    drawTag(false);
+    drawTag();
     pushHomeToPhones();
   }
 
   /* 首頁下方的吊牌：選中的島是哪個遊戲 */
-  function drawTag(swing) {
+  function drawTag() {
     const el = document.getElementById('gtag'); if (!el) return;
     const g = GAMES.find(x => x.id === homeSel), Ld = leader();
-    const rand = `<button class="btn ghost mini-btn" id="randGame" ${playable().length ? '' : 'disabled'}>${esc(L('隨機選一個', 'Random game'))}</button>`;
+    $app.querySelectorAll('[data-gsel]').forEach(b => b.classList.toggle('on', b.dataset.gsel === homeSel));
+    const rand = cls => `<button class="hs-btn ${cls}" id="randGame" ${playable().length ? '' : 'disabled'}>${esc(L('隨機', 'Random'))}</button>`;
     if (!g) {
-      el.className = 'gtag panel idle'; el.style.removeProperty('--tone');
-      el.innerHTML = `<h2>${esc(world ? L('點一座島，看看是什麼遊戲', 'Click an island to see its game') : L('選一個遊戲', 'Pick a game'))}</h2>
-        <div class="acts" style="margin-top:10px">${rand}<small style="opacity:1;color:var(--ink-2)">${esc(Ld ? L(`${Ld.name} 也可以用手機選`, `${Ld.name} can pick on their phone too`) : '')}</small></div>`;
+      el.style.removeProperty('--tone');
+      el.innerHTML = `<p class="hs-kick">${esc(L('選一個遊戲', 'Pick a game'))}</p><h1 class="hs-title">${esc(world ? L('走到一座島上', 'Walk to an island') : L('選一個遊戲', 'Pick a game'))}</h1>
+        <p class="hs-desc">${esc(Ld ? L(`${Ld.name} 用手機的搖桿走到島上，也可以點右邊的遊戲列表。`, `${Ld.name} walks to an island with the phone joystick, or click a game on the right.`) : L('第一個選好角色的人會成為主控，用手機選遊戲。', 'The first player to pick a character becomes the host and picks games on their phone.'))}</p>
+        <div class="hs-btns">${rand('light')}</div>`;
     } else {
       const ok = isReady(g);
-      el.className = 'gtag panel' + (swing ? ' swing' : ''); el.style.setProperty('--tone', g.tone);
-      el.innerHTML = `<h2>${esc(LX(g.title))}</h2><p class="en">${esc(LANG === 'en' ? g.title[0] : g.title[1])}</p>
-        <p class="who2">${esc(ok ? LX(g.desc) : L(`需要 ${g.min || 2} 位選好角色的玩家`, `Needs ${g.min || 2}+ players with characters`))}</p>
-        <div class="acts"><button class="go" id="goGame" ${ok ? '' : 'disabled'}>${esc(L('開始遊戲', 'Start game'))}</button>${rand}</div>`;
+      el.style.setProperty('--tone', g.tone);
+      el.innerHTML = `<p class="hs-kick">${esc(`${gameNo(g)} ・ ${kindLong(g)}`)}</p><h1 class="hs-title">${esc(LX(g.title))}${ok ? '' : `<span class="hs-cnt num">${needCnt(g)}</span>`}</h1>
+        <p class="hs-desc">${esc(LX(BLURB[g.id] || g.desc))}</p>
+        ${hsRule(g)}${hsPills(g)}
+        <div class="hs-btns"><button class="hs-btn" id="goGame" ${ok ? '' : 'disabled'}>${esc(L('開始遊戲', 'Start game'))}</button>${rand('light')}</div>`;
       document.getElementById('goGame').onclick = () => chooseGame(g.id);
     }
+    el.scrollTop = 0;
     document.getElementById('randGame').onclick = () => chooseGame('random');
   }
   function focusGame(id) {
@@ -2503,7 +2645,7 @@ function startHost() {
     if (homeSel !== id) islandSound(id);
     homeSel = id;
     if (world) { world.select(i); world.moveLeaderTo(i); }
-    drawTag(true);
+    drawTag();
     pushHomeToPhones();
   }
   function goHome() { if (current) { current.ctl.stop && current.ctl.stop(); current = null; } homeSel = null; if (world) world.select(-1); showHome(); }
@@ -2606,14 +2748,15 @@ function startHost() {
     screen = 'mode'; modeGame = g;
     if (world) world.select(GAMES.indexOf(g), {close: true, force: true});
     const Ld = leader(), n = playable().length;
-    render(`<div class="intro-top topbar"><div class="room-chip">${esc(random ? L('隨機抽中', 'Random pick') : L('下一局', 'Up next'))}</div>${chip()}</div>
-      <div class="intro panel" style="--tone:${g.tone}"><h1>${esc(LX(g.title))}</h1><p class="rule">${esc(L('要怎麼比？', 'How do you want to play?'))}</p>
-        <div class="modes"><button class="mode" data-mode="all"><b>${esc(L('所有人參賽', 'Everyone plays'))}</b><span>${esc(L(`電腦配對，${n} 個人輪流比，每個人都比到一場`, `Random pairs until all ${n} players have raced once`))}</span></button>
-        <button class="mode" data-mode="one"><b>${esc(L('一對一比賽', 'One match'))}</b><span>${esc(L('想玩的人在手機按「參加」，最多兩位', 'Players tap Join on their phone, 2 max'))}</span></button></div>
-        <div class="acts"><p class="hint">${esc(Ld ? L(`${Ld.name} 也可以在手機上選`, `${Ld.name} can choose on their phone too`) : '')}</p><button class="btn ghost" id="cancel">${esc(L('換一個遊戲', 'Pick another game'))}</button></div></div>`);
+    render(hsFrame(`${hsHead(g, `${random ? L('隨機抽中', 'Random pick') + ' ・ ' : ''}${gameNo(g)} ・ ${kindLong(g)}`)}${hsRule(g)}${hsPills(g)}
+      <p class="hs-sec">${esc(Ld ? L(`要怎麼比？${Ld.name} 在手機上選`, `How to play? ${Ld.name} picks on their phone`) : L('要怎麼比？', 'How do you want to play?'))}</p>
+      <div class="hs-rows"><button class="hs-row big" data-mode="all"><b>${esc(L('所有人參賽', 'Everyone plays'))}</b><span>${esc(L(`電腦配對，${n} 個人輪流比，直到每個人都比過一輪`, `Random pairs until all ${n} players have raced once`))}</span><i class="chev">›</i></button>
+      <button class="hs-row big" data-mode="one"><b>${esc(L('一對一比賽', 'One match'))}</b><span>${esc(L('想玩的人在手機按參加，最多兩位', 'Players tap Join on their phone, 2 max'))}</span><i class="chev">›</i></button></div>
+      <div class="hs-act"><div class="hs-btns"><button class="hs-btn light" id="cancel">${esc(L('換一個遊戲', 'Pick another game'))}</button></div></div>`, g.tone, g.id, false));
+    hsWire(() => duelMode(g, random));
     $app.querySelectorAll('[data-mode]').forEach(b => b.onclick = () => pickMode(g, b.dataset.mode));
     document.getElementById('cancel').onclick = cancelPick;
-    list().forEach(p => send(p, p === Ld ? {view: 'mode', title: LX(g.title), n} : {view: 'msg', text: L(`下一局：${LX(g.title)}
+    list().forEach(p => send(p, p === Ld ? {view: 'mode', title: LX(g.title), n, tone: g.tone, kick: `${random ? L('隨機抽中', 'Random pick') : L('下一局', 'Up next')} ・ ${gameNo(g)}`} : {view: 'msg', text: L(`下一局：${LX(g.title)}
 ${Ld ? Ld.name : '主控'} 正在選比賽方式`, `Next: ${LX(g.title)}
 ${Ld ? Ld.name : 'The host'} is choosing how to play`)}));
   }
@@ -2640,18 +2783,19 @@ ${Ld ? Ld.name : 'The host'} is choosing how to play`)}));
   function showSignup() {
     screen = 'signup';
     const g = signup.g, Ld = leader(), names = signup.names = signup.names.filter(n => players.has(n) && ready(players.get(n)));
-    const slot = n => { const p = n && players.get(n); return `<div class="slot ${p ? 'in' : ''}">${p ? `${avHTML(p, 'lg')}<span>${esc(p.name)}</span>` : `<span class="empty">?</span><span>${esc(L('等人參加', 'Open'))}</span>`}</div>`; };
-    render(`<div class="intro-top topbar"><div class="room-chip">${esc(L('一對一比賽', 'One match'))}</div>${chip()}</div>
-      <div class="intro panel" style="--tone:${g.tone}"><h1>${esc(LX(g.title))}</h1><p class="rule">${esc(L('想玩的人在手機按「參加」，最多兩位。按了也可以再退出。', 'Tap Join on your phone, 2 players max. You can leave again.'))}</p>
-        <div class="vs">${slot(names[0])}<em>VS</em>${slot(names[1])}</div>
-        <div class="others">${playable().filter(p => !names.includes(p.name)).map(p => `<button data-join="${esc(p.name)}" title="${esc(L('幫他報名', 'Sign up'))}">${avHTML(p, 'sm')}${esc(p.name)}</button>`).join('')}</div>
-        <div class="acts"><p class="hint">${esc(names.length === 2 ? (Ld ? L(`${Ld.name} 按「開始」`, `${Ld.name}, tap Start`) : '') : L(`還差 ${2 - names.length} 位`, `${2 - names.length} more needed`))}</p>
-          <button class="btn" id="go" ${names.length === 2 ? '' : 'disabled'}>${esc(L('開始', 'Start'))}</button><button class="btn ghost" id="cancel">${esc(L('換一個遊戲', 'Pick another game'))}</button></div></div>`);
+    const slot = n => { const p = n && players.get(n); return p ? `<button class="hs-slot on" data-out="${esc(p.name)}" title="${esc(L('退出', 'Remove'))}">${avHTML(p, 'lg')}${esc(p.name)}</button>` : `<div class="hs-slot">${esc(L('等待參加…', 'Waiting…'))}</div>`; };
+    const watch = playable().filter(p => !names.includes(p.name));
+    render(hsFrame(`${hsHead(g, `${gameNo(g)} ・ ${L('一對一報名', 'One match sign-up')}`)}${hsRule(g)}
+      <p class="hs-sec">${esc(L(`參賽者 ${names.length} / 2`, `Players ${names.length} / 2`))}</p><div class="hs-slots">${slot(names[0])}<em class="hs-vs">VS</em>${slot(names[1])}</div>
+      ${watch.length ? `<p class="hs-sec">${esc(L('觀戰中', 'Watching'))}</p><div class="hs-watch">${watch.map(p => `<button data-join="${esc(p.name)}" title="${esc(L(`幫 ${p.name} 報名`, `Sign up ${p.name}`))}">${avHTML(p, 'sm')}</button>`).join('')}</div>` : ''}
+      <div class="hs-act"><div class="hs-btns"><button class="hs-btn" id="go" ${names.length === 2 ? '' : 'disabled'}>${esc(L('開始', 'Start'))}</button><button class="hs-btn light" id="cancel">${esc(L('換一個遊戲', 'Pick another game'))}</button></div>
+      <p class="hs-note">${esc(names.length === 2 ? (Ld ? L(`${Ld.name} 按「開始」`, `${Ld.name}, tap Start`) : '') : L('在自己的手機按「參加」，按了也可以再退出', 'Tap Join on your own phone. You can leave again.'))}</p></div>`, g.tone, g.id, false));
+    hsWire(showSignup);
     $app.querySelectorAll('[data-join]').forEach(b => b.onclick = () => toggleSignup(b.dataset.join, true));
-    $app.querySelectorAll('.slot.in').forEach((b, k) => b.onclick = () => toggleSignup(names[k], false));
+    $app.querySelectorAll('[data-out]').forEach(b => b.onclick = () => toggleSignup(b.dataset.out, false));
     document.getElementById('go').onclick = startSignup;
     document.getElementById('cancel').onclick = cancelPick;
-    list().forEach(p => send(p, {view: 'signup', title: LX(g.title), joined: names.includes(p.name), full: names.length >= 2, names, leader: p === Ld, ready: ready(p)}));
+    list().forEach(p => send(p, {view: 'signup', title: LX(g.title), tone: g.tone, kick: `${L('一對一比賽', 'One match')} ・ ${gameNo(g)}`, rule: LX(g.rule), chars: Object.fromEntries(names.map(n => [n, avHTML(players.get(n), 'sm')])), joined: names.includes(p.name), full: names.length >= 2, names, leader: p === Ld, ready: ready(p)}));
   }
   function toggleSignup(name, on) {
     if (screen !== 'signup' || !signup) return;
@@ -2677,8 +2821,12 @@ ${Ld ? Ld.name : 'The host'} is choosing how to play`)}));
     const teams = g.kind === 'team' ? makeTeams(ps) : null;
     const title = LX(g.title);
     const vs = g.kind === 'duel'
-      ? `<div class="vs"><div class="slot in">${avHTML(ps[0], 'lg')}<span>${esc(ps[0].name)}</span></div><em>VS</em><div class="slot in">${avHTML(ps[1], 'lg')}<span>${esc(ps[1].name)}</span></div></div>`
-      : teams ? `<div class="teams">${teams.map(t => `<div class="team" style="--tc:${t.color}"><h3>${esc(LX(t.name))}</h3><div class="mem">${t.members.map(p => `<div>${avHTML(p, 'md')}${esc(p.name)}</div>`).join('')}</div></div>`).join('')}</div>` : '';
+      ? `<p class="hs-sec">${esc(L('對戰', 'Match'))}</p><div class="hs-slots"><div class="hs-slot on">${avHTML(ps[0], 'lg')}${esc(ps[0].name)}</div><em class="hs-vs">VS</em><div class="hs-slot on">${avHTML(ps[1], 'lg')}${esc(ps[1].name)}</div></div>`
+      : teams ? `<p class="hs-sec">${esc(L('分隊', 'Teams'))}</p><div class="hs-rows">${teams.map(t => `<div class="hs-row" style="--tc:${t.color}"><span class="dot"></span>${esc(LX(t.name))}<span class="hs-mem">${t.members.map(p => avHTML(p, 'sm')).join('')}</span></div>`).join('')}</div>` : '';
+    const pts = g.kind === 'duel' ? [[L('贏家', 'Winner'), CONFIG.duelPoints[0]], [L('輸家', 'Loser'), CONFIG.duelPoints[1]]]
+      : g.kind === 'team' ? [[L(`每人：贏 +${CONFIG.teamPoints.win}・平手 +${CONFIG.teamPoints.tie}・輸 +${CONFIG.teamPoints.lose}`, `Each: win +${CONFIG.teamPoints.win} · tie +${CONFIG.teamPoints.tie} · lose +${CONFIG.teamPoints.lose}`), null]]
+      : CONFIG.points.slice(0, 3).map((v, k) => [L(`第 ${k + 1} 名`, `${['1st', '2nd', '3rd'][k]}`), v]);
+    const score = `<p class="hs-sec">${esc(L('計分', 'Points'))}</p><div class="hs-rows">${pts.map(([a, v]) => `<div class="hs-row"><span class="dot"></span>${esc(a)}${v == null ? '' : `<span class="sub">${esc(L(`+${v} 分`, `+${v}`))}</span>`}</div>`).join('')}</div>`;
     const vsText = g.kind === 'duel' ? `${ps[0].name} VS ${ps[1].name}` : '';
     const Ld = leader();
     list().forEach(p => {
@@ -2690,17 +2838,20 @@ ${Ld ? Ld.name : 'The host'} is choosing how to play`)}));
     });
     let n = null, started = false;   // n = 倒數（主控按開始之後才開始）
     const kicker = esc(opt.round ? L(`第 ${opt.round[0]} / ${opt.round[1]} 場`, `Match ${opt.round[0]} of ${opt.round[1]}`) : random ? L('隨機抽中', 'Random pick') : L('下一局', 'Up next'));
+    // 倒數只換數字，不整個重畫，所以不會閃
     const draw = () => {
-      const action = n != null ? `<div class="count num">${n}</div>`
-        : `<p class="hint">${esc(Ld ? L(`${Ld.name} 按手機上的「開始」`, `${Ld.name}, tap Start on your phone`) : '')}</p>
-          <button class="btn" id="go">${esc(L('開始', 'Start'))}</button>${opt.round && opt.round[0] > 1 ? '' : `<button class="btn ghost" id="cancel">${esc(L('換一個遊戲', 'Pick another game'))}</button>`}`;
-      render(world
-        ? `<div class="intro-top topbar"><div class="room-chip">${kicker}</div>${chip()}</div>
-          <div class="intro panel" style="--tone:${g.tone}"><h1>${esc(title)}</h1><p class="rule">${esc(LX(g.rule))}</p>${vs}<div class="acts">${action}</div></div>`
-        : `<div class="topbar"><div class="logo">${kicker}</div>${chip()}</div>
-          <div class="center"><div class="gic-big" style="background:${g.tone}">${deco(g.icon)}</div><h1 class="big-title">${esc(title)}</h1><p class="rule">${esc(LX(g.rule))}</p>${vs}<div class="acts">${action}</div></div>`);
+      render(hsFrame(`${hsHead(g, `${kicker} ・ ${gameNo(g)}`)}${hsRule(g)}${vs}${score}
+        <div id="hsAct" class="hs-act"><div class="hs-btns"><button class="hs-btn" id="go">${esc(L('開始', 'Start'))}</button>${opt.round && opt.round[0] > 1 ? '' : `<button class="hs-btn light" id="cancel">${esc(L('換一個遊戲', 'Pick another game'))}</button>`}</div>
+        <p class="hs-note">${esc(Ld ? L(`${Ld.name} 也可以按手機上的「開始」`, `${Ld.name} can also tap Start on their phone`) : '')}</p></div>`, g.tone, g.id, false));
+      hsWire(() => { if (n == null) draw(); });
       const b = document.getElementById('go'); if (b) b.onclick = go;
       const c = document.getElementById('cancel'); if (c) c.onclick = cancelPick;
+    };
+    const showCount = () => {
+      const act = document.getElementById('hsAct'); if (!act) return;
+      act.innerHTML = `<div class="hs-count"><b class="num" id="hsN">${n}</b><div class="bar"><i id="hsBar" style="transition:width ${n}s linear"></i></div><span>${esc(L('準備開始', 'Get ready'))}</span></div>
+        <p class="hs-note">${esc(L('看大螢幕，馬上開始！', 'Eyes on the screen!'))}</p>`;
+      setTimeout(() => { const bar = document.getElementById('hsBar'); if (bar) bar.style.width = '100%'; }, 40);
     };
     const run = () => {
       screen = 'playing'; introGo = null; introCancel = null;
@@ -2719,13 +2870,13 @@ ${Ld ? Ld.name : 'The host'} is choosing how to play`)}));
     const go = () => {
       if (started || screen !== 'intro') return; started = true;
       if (g.live) return run();
-      n = 3; draw();
+      n = 3; showCount();
       if (Ld) send(Ld, {view: 'msg', text: L(`${title}\n準備開始！`, `${title}\nStarting!`)});
-      const t = setInterval(() => { if (screen !== 'intro') return clearInterval(t); n--; if (n > 0) return draw(); clearInterval(t); run(); }, 1000);
+      const t = setInterval(() => { if (screen !== 'intro') return clearInterval(t); n--; if (n > 0) { const e = document.getElementById('hsN'); if (e) e.textContent = n; return; } clearInterval(t); run(); }, 1000);
     };
     introGo = go;
     draw();
-    if (Ld) send(Ld, {view: 'startbtn', title, vs: vsText, canCancel: !(opt.round && opt.round[0] > 1), teams: teams ? teams.map(t => ({name: LX(t.name), color: t.color, members: t.members.map(p => p.name)})) : null});
+    if (Ld) send(Ld, {view: 'startbtn', title, tone: g.tone, kick: `${kicker} ・ ${gameNo(g)}`, rule: LX(g.rule), pills: hsPillList(g), vs: vsText, canCancel: !(opt.round && opt.round[0] > 1), teams: teams ? teams.map(t => ({name: LX(t.name), color: t.color, members: t.members.map(p => p.name)})) : null});
   }
   let introGo = null;
 
@@ -3022,7 +3173,7 @@ function startController(code) {
   function showWalk(m) {
     if (!walkEl || walkEl.lead !== m.lead || !document.body.contains(walkEl.root)) {
       const st = shell(`<div class="wk">
-        <div class="wk-card" id="wkCard"></div>${m.lead ? '<div class="wk-dots" id="wkDots"></div>' : ''}
+        <div class="wk-card" id="wkCard"></div>
         <div class="wk-stick"><div class="wk-base" id="wkBase"><i class="u"></i><i class="d"></i><i class="l"></i><i class="r"></i><span class="wk-knob" id="wkKnob"></span></div></div>
         ${m.lead ? '<button class="wk-go" id="wkGo"></button>' : '<div class="wk-emo"><button data-e="wave"></button><button data-e="jump"></button></div>'}
         <p class="wk-hint" id="wkHint"></p></div>`);
@@ -3056,8 +3207,9 @@ function startController(code) {
       const g = m.games.find(x => x.id === m.sel), i = m.games.findIndex(x => x.id === m.sel);
       st.parentElement.style.setProperty('--tone', g ? g.tone : '#5d5373'); st.style.setProperty('--knob', '#d8433c');
       card.className = 'wk-card' + (g ? '' : ' plain'); if (g) card.style.setProperty('--tone', g.tone);
-      card.innerHTML = g ? `<small>${esc(L('你現在站在', 'You are on'))}</small><h2>${esc(g.title)}</h2><p>${esc(g.desc)}</p>`
-        : `<small>${esc(L('你是主控', 'You are the host'))}</small><h2>${esc(L('走到一座島上', 'Walk to an island'))}</h2>`;
+      card.innerHTML = g ? `<p class="hs-kick">${esc(L('你現在站在', 'You are on'))} ・ ${esc(g.kick || '')}</p><h1 class="hs-title">${esc(g.title)}${g.cnt ? `<span class="hs-cnt num">${esc(g.cnt)}</span>` : ''}</h1><p class="hs-desc">${esc(g.blurb || g.desc)}</p>
+          ${g.pills && g.pills.length ? `<div class="hs-pills">${g.pills.map(x => `<span class="hs-pill"><i></i>${esc(x)}</span>`).join('')}</div>` : ''}<div class="wk-dots" id="wkDots"></div>`
+        : `<p class="hs-kick">${esc(L('你是主控', 'You are the host'))}</p><h1 class="hs-title">${esc(L('走到一座島上', 'Walk to an island'))}</h1><div class="wk-dots" id="wkDots"></div>`;
       st.querySelector('#wkDots').innerHTML = m.games.map((x, k) => `<i class="${k === i ? 'on' : ''}" style="--tone:${x.tone}"></i>`).join('');
       const go = st.querySelector('#wkGo'); go.textContent = L('開始這座島的遊戲', 'Start this island’s game'); go.disabled = !(g && g.ready);
       hint.textContent = L('推搖桿走到島的邊緣再繼續推，就會跳到別的島', 'Push to the edge of the island and keep pushing to hop to the next one');
@@ -3065,8 +3217,9 @@ function startController(code) {
     } else {
       st.style.setProperty('--knob', me && me.color || '#3f8f6b');
       card.className = 'wk-card plain';
-      card.innerHTML = `<small>${esc(L('在島上散步中', 'Strolling on'))}</small><h2>${esc(m.isl ? m.isl.title : L('小島', 'an island'))}</h2>
-        <p>${esc(m.leader ? L(`等 ${m.leader} 選遊戲，你可以先走來走去`, `${m.leader} is picking a game. Walk around meanwhile`) : L('等主控加入…', 'Waiting for a host…'))}</p>`;
+      card.style.setProperty('--tone', m.isl ? m.isl.tone : 'var(--ink)');
+      card.innerHTML = `<p class="hs-kick">${esc(L('在島上散步中', 'Strolling on'))}${m.isl && m.isl.kick ? ' ・ ' + esc(m.isl.kick) : ''}</p><h1 class="hs-title">${esc(m.isl ? m.isl.title : L('小島', 'an island'))}</h1>
+        <p class="hs-desc">${esc(m.leader ? L(`等 ${m.leader} 選遊戲，你可以先走來走去`, `${m.leader} is picking a game. Walk around meanwhile`) : L('等主控加入…', 'Waiting for a host…'))}</p>`;
       const [w, j] = st.querySelectorAll('[data-e]'); w.textContent = L('揮手', 'Wave'); j.textContent = L('跳一下', 'Jump');
       hint.textContent = L('你的角色只能在這座島上走，走到邊緣就停住', 'You can walk around this island only');
     }
@@ -3109,32 +3262,42 @@ function startController(code) {
       case 'lang': setLang(m.lang); return;
       case 'play': playJingle(+m.dur || 15); shell(`<p class="msg">${esc(L('音樂播放中 🎵\n停了就判定', 'Music playing 🎵\nJudge when it stops'))}</p>`); return;
       case 'startbtn': {
-        shell(`<div class="pc"><p>${esc(L('下一局', 'Up next'))}</p><h2>${esc(m.title)}</h2>
-          ${m.vs ? `<p>${esc(m.vs)}</p>` : ''}
-          ${m.teams ? m.teams.map(t => `<p style="color:${t.color}">${esc(t.name)}：${esc(t.members.join('、'))}</p>`).join('') : ''}
-          <p>${esc(L('大家準備好了再按', 'Tap when everyone is ready'))}</p>
-          <button class="btn" id="go">${esc(L('開始', 'Start'))}</button>
-          ${m.canCancel === false ? '' : `<button class="btn ghost" id="cancel">${esc(L('換一個遊戲', 'Pick another game'))}</button>`}</div>`);
+        const st = shell(`<div class="pv" style="--tone:${m.tone || 'var(--ink)'}"><div class="hs-card"><p class="hs-kick">${esc(m.kick || L('下一局', 'Up next'))}</p><h1 class="hs-title">${esc(m.title)}</h1>
+          ${m.rule ? `<p class="hs-quote" style="margin-top:14px">${esc(m.rule)}</p>` : ''}
+          ${m.pills && m.pills.length ? `<div class="hs-pills">${m.pills.map(x => `<span class="hs-pill"><i></i>${esc(x)}</span>`).join('')}</div>` : ''}
+          ${m.vs ? `<p class="hs-sec">${esc(L('對戰', 'Match'))}</p><p class="pv-vs">${esc(m.vs)}</p>` : ''}
+          ${m.teams ? `<p class="hs-sec">${esc(L('分隊', 'Teams'))}</p><div class="hs-rows">${m.teams.map(t => `<div class="hs-row" style="--tc:${t.color}"><span class="dot"></span>${esc(t.name)}<span class="sub">${esc(t.members.join('、'))}</span></div>`).join('')}</div>` : ''}
+          <div class="pv-wait">${esc(L('大家準備好了再按開始', 'Tap Start when everyone is ready'))}</div></div>
+          <div class="pv-sp"></div><div class="pv-btns"><button class="hs-btn" id="go">${esc(L('開始', 'Start'))}</button>
+          ${m.canCancel === false ? '' : `<button class="hs-btn light" id="cancel">${esc(L('換一個遊戲', 'Pick another game'))}</button>`}</div></div>`);
+        st.style.justifyContent = 'stretch';
         document.getElementById('go').onclick = () => sendC({t: 'go'});
         { const c = document.getElementById('cancel'); if (c) c.onclick = () => sendC({t: 'cancel'}); }
         return;
       }
       case 'mode': {
-        shell(`<div class="pc"><p>${esc(L('下一局', 'Up next'))}</p><h2>${esc(m.title)}</h2><p>${esc(L('要怎麼比？', 'How do you want to play?'))}</p>
-          <button class="opt" data-m="all"><b>${esc(L('所有人參賽', 'Everyone plays'))}</b><span>${esc(L(`電腦配對，${m.n} 個人輪流比，每個人都比到一場`, `Random pairs until all ${m.n} have raced`))}</span></button>
-          <button class="opt" data-m="one"><b>${esc(L('一對一比賽', 'One match'))}</b><span>${esc(L('想玩的人按「參加」，最多兩位', 'Players tap Join, 2 max'))}</span></button>
-          <button class="btn ghost" id="cancel">${esc(L('換一個遊戲', 'Pick another game'))}</button></div>`);
+        const st = shell(`<div class="pv" style="--tone:${m.tone || 'var(--ink)'}"><div class="hs-card"><p class="hs-kick">${esc(m.kick || L('下一局', 'Up next'))}</p><h1 class="hs-title">${esc(m.title)}</h1>
+          <p class="hs-desc">${esc(L(`${m.n} 個人，要怎麼比？`, `${m.n} players. How do you want to play?`))}</p></div>
+          <div class="hs-rows"><button class="hs-row big" data-m="all"><b>${esc(L('所有人參賽', 'Everyone plays'))}</b><span>${esc(L(`電腦配對，${m.n} 個人輪流比，每個人都比到一場`, `Random pairs until all ${m.n} have raced`))}</span><i class="chev">›</i></button>
+          <button class="hs-row big" data-m="one"><b>${esc(L('一對一比賽', 'One match'))}</b><span>${esc(L('想玩的人按「參加」，最多兩位', 'Players tap Join, 2 max'))}</span><i class="chev">›</i></button></div>
+          <div class="pv-sp"></div><div class="pv-btns"><button class="hs-btn light" id="cancel">${esc(L('換一個遊戲', 'Pick another game'))}</button></div></div>`);
+        st.style.justifyContent = 'stretch';
         document.querySelectorAll('[data-m]').forEach(b => b.onclick = () => sendC({t: 'mode', mode: b.dataset.m}));
         document.getElementById('cancel').onclick = () => sendC({t: 'cancel'});
         return;
       }
       case 'signup': {
-        const who = m.names.length ? m.names.join(' VS ') : L('還沒有人參加', 'Nobody yet');
-        shell(`<div class="pc"><p>${esc(L('一對一比賽', 'One match'))}</p><h2>${esc(m.title)}</h2><p>${esc(who)}（${m.names.length} / 2）</p>
-          ${!m.ready ? `<p>${esc(L('選好角色才能參加', 'Pick a character first'))}</p>`
-            : m.joined ? `<button class="btn ghost" id="sg">${esc(L('退出', 'Leave'))}</button>`
-            : `<button class="btn" id="sg" ${m.full ? 'disabled' : ''}>${esc(m.full ? L('名額滿了', 'Full') : L('參加', 'Join'))}</button>`}
-          ${m.leader ? `<button class="btn" id="go" ${m.names.length === 2 ? '' : 'disabled'}>${esc(L('開始', 'Start'))}</button><button class="btn ghost" id="cancel">${esc(L('換一個遊戲', 'Pick another game'))}</button>` : ''}</div>`);
+        const slot = n => n ? `<div class="hs-slot on pv-slot">${(m.chars && m.chars[n]) || ''}${esc(n === myName ? L('你', 'You') : n)}</div>` : `<div class="hs-slot pv-slot">${esc(L('等待參加…', 'Waiting…'))}</div>`;
+        const st = shell(`<div class="pv" style="--tone:${m.tone || 'var(--ink)'}"><div class="hs-card"><p class="hs-kick">${esc(m.kick || L('一對一比賽', 'One match'))}</p><h1 class="hs-title">${esc(m.title)}</h1>
+          ${m.rule ? `<p class="hs-quote" style="margin-top:14px">${esc(m.rule)}</p>` : ''}
+          <p class="hs-sec">${esc(L(`參賽者 ${m.names.length} / 2`, `Players ${m.names.length} / 2`))}</p><div class="hs-slots">${slot(m.names[0])}${slot(m.names[1])}</div></div>
+          <div class="pv-sp"></div><div class="pv-btns">
+          ${!m.ready ? `<p class="hs-note">${esc(L('選好角色才能參加', 'Pick a character first'))}</p>`
+            : m.joined ? `<button class="hs-btn light" id="sg">${esc(L('退出', 'Leave'))}</button>`
+            : `<button class="hs-btn" id="sg" ${m.full ? 'disabled' : ''}>${esc(m.full ? L('名額滿了', 'Full') : L('參加', 'Join'))}</button>`}
+          ${m.leader ? `<button class="hs-btn" id="go" ${m.names.length === 2 ? '' : 'disabled'}>${esc(L('開始', 'Start'))}</button><button class="hs-btn light" id="cancel">${esc(L('換一個遊戲', 'Pick another game'))}</button>` : ''}</div>
+          ${m.ready ? `<p class="hs-note">${esc(L('按了參加也可以再退出', 'You can leave again after joining'))}</p>` : ''}</div>`);
+        st.style.justifyContent = 'stretch';
         { const b = document.getElementById('sg'); if (b) b.onclick = () => sendC({t: 'signup', on: !m.joined}); }
         if (m.leader) { document.getElementById('go').onclick = () => sendC({t: 'go'}); document.getElementById('cancel').onclick = () => sendC({t: 'cancel'}); }
         return;
