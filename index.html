@@ -2047,10 +2047,8 @@ function startHost() {
           st.alive.forEach(n => { if (st.ans[n]) st.rt[n] += st.ans[n].t; });
           st.alive.forEach(n => ctx.send(P(n), {view: 'msg', text: L('過關！準備下一回合', 'Safe! Next round coming')}));
           outs.filter(n => !st.alive.includes(n)).forEach(n => ctx.send(P(n), {view: 'msg', text: st.ans[n] ? L(`按到${st.target.n}色了 😢`, `You tapped ${st.target.en} 😢`) : L('太慢了 😢', 'Too slow 😢')}));
-          const tr = st.ink.k !== st.target.k;
           ctx.render(`${head()}<div class="center">${card(`<div class="sg-word" style="color:${st.ink.c}">${esc(cn(st.target))}</div>
-            <div class="sg-hint">${tr ? L(`字寫的是<b style="color:${st.target.c}">${st.target.n}色</b>（用${st.ink.n}色寫來騙你），所以不能按${st.target.n}`, `The word says <b style="color:${st.target.c}">${st.target.en}</b> (printed in ${st.ink.en} to fool you), so no ${st.target.en}`)
-              : L(`字寫的是<b style="color:${st.target.c}">${st.target.n}色</b>，所以不能按${st.target.n}`, `The word says <b style="color:${st.target.c}">${st.target.en}</b>, so no ${st.target.en}`)}</div>
+            <div class="sg-hint">${L(`字寫的是<b style="color:${st.target.c}">${st.target.n}色</b>，所以不能按${st.target.n}`, `The word says <b style="color:${st.target.c}">${st.target.en}</b>, so no ${st.target.en}`)}</div>
             ${tiles(st.target)}<div class="sg-verdict pop-in">${verdict}</div>`)}${avs(outs)}</div>`);
           st.timer = setTimeout(nextRound, 2200);
         }
