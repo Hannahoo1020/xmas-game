@@ -651,7 +651,7 @@ form.pv .hs-btn.btn{border-radius:999px;box-shadow:none;background:var(--ink);co
    ========================================================= */
 const CONFIG = {
   title: ['聖誕大混戰', 'Christmas Chaos'],
-  maxPlayers: 8,
+  maxPlayers: 12,
   points: [10, 8, 6, 5, 4, 3, 2, 1],   // 全員遊戲：第 1～8 名拿的分數
   duelPoints: [8, 3],                  // 雙人對決：贏家、輸家拿的分數
   colors: ['#d42f2f','#1f8a5b','#f0a92b','#5f9ee0','#ef7fa8','#93c13a','#f2662b','#2f5fa8'],   // 玩家顏色（取自參考圖）
@@ -706,23 +706,28 @@ const COLOR_KEYS = [
 
 /* =========================================================
    角色：想加角色就照格式加一行
-   model = 用哪個積木模型（reindeer / snowman / penguin / ginger / elf / santa / bear / soldier）
-   hat = 要不要戴聖誕帽，bg = 頭貼底色
+   model = 用哪個積木模型，bg = 頭貼底色，hatZh = 戴帽子時換的名字（沒有就用原名）
    ========================================================= */
-const CHARS = [
-  {id: 'deer', zh: '麋鹿', en: 'Reindeer', model: 'reindeer', bg: '#f3c9a8'},
-  {id: 'deer-hat', zh: '聖誕帽麋鹿', en: 'Reindeer in a hat', model: 'reindeer', hat: true, bg: '#f6d6c8'},
-  {id: 'snowman', zh: '雪人', en: 'Snowman', model: 'snowman', bg: '#bcd3ef'},
+const CHAR_BASE = [
+  {id: 'deer', zh: '鹿比醬', hatZh: '帽帽鹿比醬', en: 'Lubi-chan', hatEn: 'Hat Lubi-chan', model: 'reindeer', bg: '#f3c9a8'},
+  {id: 'snowman', zh: '米雪ㄦ', en: 'Michelle', model: 'snowman', bg: '#bcd3ef'},
   {id: 'penguin', zh: '企鵝', en: 'Penguin', model: 'penguin', bg: '#b9e0d6'},
-  {id: 'penguin-hat', zh: '聖誕帽企鵝', en: 'Penguin in a hat', model: 'penguin', hat: true, bg: '#cde8f2'},
   {id: 'ginger', zh: '薑餅人', en: 'Gingerbread', model: 'ginger', bg: '#f6dc9a'},
-  {id: 'ginger-hat', zh: '聖誕帽薑餅人', en: 'Gingerbread in a hat', model: 'ginger', hat: true, bg: '#f8e6bd'},
-  {id: 'elf', zh: '小精靈', en: 'Elf', model: 'elf', bg: '#f2b8c6'},
-  {id: 'santa', zh: '聖誕老人', en: 'Santa', model: 'santa', bg: '#cfe3b4'},
-  {id: 'bear', zh: '北極熊', en: 'Polar bear', model: 'bear', bg: '#d8d4f0'},
-  {id: 'bear-hat', zh: '聖誕帽北極熊', en: 'Polar bear in a hat', model: 'bear', hat: true, bg: '#e9dcef'},
-  {id: 'soldier', zh: '胡桃鉗士兵', en: 'Nutcracker', model: 'soldier', bg: '#f4c4b0'},
+  {id: 'chicken', zh: '烤雞', en: 'Roast Chicken', model: 'chicken', bg: '#f2b8c6'},
+  {id: 'santa', zh: '金勾伯', en: 'Uncle Kingo', model: 'santa', bg: '#cfe3b4', hatDefault: true},
+  {id: 'bear', zh: '白熊先生', en: 'Mr. White Bear', model: 'bear', bg: '#d8d4f0'},
+  {id: 'ybear', zh: '習O平', en: 'Xi O Ping', model: 'ybear', bg: '#f4c4b0'},
+  {id: 'pom', zh: '屁眼派對', en: 'Butt Party', model: 'pom', bg: '#f6e0b8'},
+  {id: 'cat', zh: '歐醬', en: 'O-chan', model: 'cat', bg: '#c9e4f0'},
+  {id: 'toast', zh: '開司', en: 'Kaiji', model: 'toast', bg: '#e7d6f3'},
+  {id: 'leek', zh: '蔥花', en: 'Scallion', model: 'leek', bg: '#d6ecd0'},
 ];
+// 每個角色都有「戴聖誕帽」的版本：id 後面加 -hat；同一個角色（不管戴不戴帽）只能一個人選
+const CHARS = CHAR_BASE.flatMap(c => [
+  {...c, base: c.id, hat: false},
+  {...c, id: c.id + '-hat', base: c.id, hat: true, zh: c.hatZh || c.zh, en: c.hatEn || c.en}
+]);
+const baseOf = id => (id || '').replace(/-hat$/, '');
 const charOf = id => CHARS.find(c => c.id === id);
 const CHAR_IMG = {};          // 角色頭貼（3D 載入後拍照產生）
 
@@ -822,13 +827,98 @@ const MODEL = {
     const h = add(g, cone(.21, .5, 8), '#2f8a4e', 0, 1.2, 0); h.rotation.z = -.2;
     add(g, ball(.06), '#f2c14e', .1, 1.44, 0); add(g, torus(.19, .04), SNOW_C, 0, .99, 0).rotation.x = Math.PI / 2;
   },
-  santa(g) {
+  santa(g, o = {}) {
     add(g, cyl(.24, .32, .55, 10), '#c8302c', 0, .44, 0); add(g, cyl(.33, .33, .07, 10), SNOW_C, 0, .19, 0);
     add(g, cyl(.29, .29, .06, 10), '#2b2140', 0, .46, 0); add(g, box(.1, .08, .02), '#f2c14e', 0, .46, .29);
     for (const s of [-1, 1]) add(g, box(.12, .14, .14), '#2b2140', s * .12, .07, 0);
     add(g, ball(.19), SKIN, 0, .86, 0); eyes(g, .92, .17, .07);
     const b = add(g, cone(.19, .32, 10), SNOW_C, 0, .73, .08); b.rotation.x = Math.PI;
-    santaHat(g, 0, .99, 0, .18, .15);
+    if (o.hat !== false) santaHat(g, 0, .99, 0, .18, .15);
+    else { const hr = add(g, ball(.2), SNOW_C, 0, .9, -.04); hr.scale.set(1.04, .9, .95); add(g, ball(.19), SKIN, 0, .86, .015); eyes(g, .92, .185, .07); }
+  },
+  // 烤雞：戴墨鏡，沒有頭
+  chicken(g, o) {
+    const sk = '#c9772f', dk = '#9a5420', bone = '#fbf3e4';
+    const b = add(g, ball(.4, 2), mat(sk, {roughness: .45}), 0, .42, 0); b.scale.set(1.05, .78, 1.15);
+    add(g, ball(.2, 1), sk, 0, .62, -.08).scale.set(1.6, .6, 1.4);
+    for (const s of [-1, 1]) {
+      const leg = add(g, ball(.17, 1), sk, s * .27, .48, .26); leg.scale.set(.8, .8, 1.3); leg.rotation.x = -.7;
+      add(g, cyl(.035, .035, .2, 6), bone, s * .3, .66, .43).rotation.x = -.7;
+      add(g, ball(.055, 0), bone, s * .3, .73, .5);
+      add(g, ball(.13, 1), dk, s * .4, .38, -.05).scale.set(.6, 1, 1.2);
+    }
+    add(g, cyl(.38, .42, .05, 14), '#ffffff', 0, .02, 0);
+    // 墨鏡
+    for (const s of [-1, 1]) add(g, box(.18, .1, .03), '#141019', s * .11, .64, .37).rotation.x = -.35;
+    add(g, box(.08, .025, .03), '#141019', 0, .655, .37).rotation.x = -.35;
+    for (const s of [-1, 1]) add(g, box(.025, .025, .2), '#141019', s * .2, .66, .28);
+    if (o.hat) santaHat(g, .04, .74, -.02, .17, .3);
+  },
+  // 黃色的熊，穿紅色上衣
+  ybear(g, o) {
+    const y = '#f0b43c', lt = '#f7d27e', red = '#d23a32';
+    const b = add(g, ball(.36), y, 0, .46, 0); b.scale.set(1, 1.1, .95);
+    const sh = add(g, cyl(.35, .37, .26, 12), red, 0, .66, 0); sh.scale.set(1, 1, .92);
+    add(g, ball(.27), y, 0, .98, 0);
+    for (const s of [-1, 1]) { add(g, ball(.075), y, s * .19, 1.2, 0); add(g, ball(.11), red, s * .32, .66, .06); add(g, ball(.09), y, s * .34, .52, .14); add(g, ball(.12), y, s * .16, .1, .08); }
+    add(g, ball(.11), lt, 0, .92, .24); add(g, ball(.035, 0), '#241a2e', 0, .96, .34);
+    eyes(g, 1.04, .23, .09);
+    if (o.hat) santaHat(g, .03, 1.2, 0, .2, .3);
+  },
+  // 博美：毛茸茸的橘色小狗
+  pom(g, o) {
+    const f = '#f0a64a', lt = '#fbd9a4';
+    const b = add(g, ball(.3, 1), f, 0, .34, -.04); b.scale.set(1, .95, 1.1);
+    add(g, ball(.24, 1), lt, 0, .5, .16).scale.set(1.15, 1, .8);
+    add(g, ball(.25, 1), f, 0, .78, .1);
+    add(g, ball(.1, 1), lt, 0, .73, .32).scale.set(1, .8, .9);
+    add(g, ball(.035, 0), '#241a2e', 0, .76, .41);
+    eyes(g, .84, .32, .095);
+    for (const s of [-1, 1]) { add(g, cone(.07, .13, 4), f, s * .14, 1.0, .08).rotation.z = -s * .25; add(g, ball(.08, 0), f, s * .14, .05, .12); }
+    const t = add(g, ball(.17, 1), lt, 0, .52, -.32); t.scale.set(1, 1.2, .8);
+    if (o.hat) santaHat(g, .03, .99, .08, .17, .3);
+  },
+  // 橘貓：胖胖的坐姿
+  cat(g, o) {
+    const f = '#ee9b45', st = '#c86e24', w = '#fff4e6';
+    const b = add(g, ball(.32, 2), f, 0, .32, -.02); b.scale.set(1.1, 1, 1);
+    add(g, ball(.2, 1), w, 0, .3, .17).scale.set(1, 1.1, .6);
+    for (const y of [.42, .3]) add(g, torus(.3, .03), st, 0, y, -.04).rotation.x = Math.PI / 2;
+    const h = add(g, ball(.26, 2), f, 0, .78, .04); h.scale.set(1.15, .95, 1);
+    add(g, ball(.1, 1), w, 0, .71, .26).scale.set(1.3, .8, .6);
+    add(g, ball(.025, 0), '#e57a8a', 0, .75, .3);
+    for (const s of [-1, 1]) {
+      add(g, cone(.08, .15, 4), f, s * .17, 1.0, .04).rotation.z = -s * .2;
+      add(g, box(.05, .03, .03), '#241a2e', s * .1, .82, .27);
+      add(g, ball(.08, 1), w, s * .12, .05, .2);
+      add(g, box(.12, .02, .02), w, s * .2, .73, .26).rotation.z = s * .15;
+    }
+    add(g, box(.05, .05, .02), st, 0, .98, .2);
+    const t = add(g, cyl(.05, .05, .42, 6), f, .3, .2, -.18); t.rotation.z = -1.2; t.rotation.y = .5;
+    if (o.hat) santaHat(g, .04, .98, .04, .18, .3);
+  },
+  // 吐司：有眼睛，沒有嘴巴
+  toast(g, o) {
+    const cr = '#c98a44', in_ = '#fbe7bf';
+    const sl = new THREE.Group(); sl.position.y = .2; g.add(sl);
+    add(sl, box(.62, .58, .16), cr, 0, .29, 0);
+    add(sl, cyl(.36, .36, .16, 16), cr, 0, .62, 0).rotation.x = Math.PI / 2;
+    add(sl, box(.54, .54, .17), in_, 0, .31, 0);
+    add(sl, cyl(.3, .3, .17, 16), in_, 0, .62, 0).rotation.x = Math.PI / 2;
+    for (const s of [-1, 1]) { add(sl, ball(.045, 1), '#241a2e', s * .12, .5, .09); add(sl, ball(.05, 1), '#f3a6a0', s * .2, .4, .086).scale.set(1, .6, .3); }
+    for (const s of [-1, 1]) { add(g, box(.05, .22, .05), '#5b3b26', s * .13, .1, 0); add(g, box(.18, .05, .05), '#5b3b26', s * .37, .45, 0).rotation.z = s * .5; }
+    if (o.hat) santaHat(g, .06, 1.12, 0, .19, .35);
+  },
+  // 大蔥：白色蔥白、綠色蔥葉
+  leek(g, o) {
+    const wh = '#f6f4ea', gr = '#4f9a3c', lg = '#9ccb6e';
+    add(g, cyl(.17, .19, .62, 12), wh, 0, .36, 0);
+    add(g, cyl(.165, .17, .2, 12), lg, 0, .76, 0);
+    for (let k = 0; k < 6; k++) add(g, box(.03, .1, .02), '#d8cfb4', Math.cos(k) * .1, .02, Math.sin(k) * .1).rotation.z = Math.cos(k) * .5;
+    for (const [x, rz, h] of [[-.08, .35, .55], [.08, -.3, .6], [0, .05, .7]]) { const l = add(g, box(.12, h, .06), gr, x, .86 + h / 2, 0); l.rotation.z = rz; }
+    eyes(g, .5, .185, .07);
+    for (const s of [-1, 1]) add(g, ball(.035, 1), '#f3a6a0', s * .11, .43, .17).scale.set(1, .6, .4);
+    if (o.hat) santaHat(g, 0, .9, 0, .2, .2);
   },
   bear(g, o) {
     const w = '#eeeef6';
