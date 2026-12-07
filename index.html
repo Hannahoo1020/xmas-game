@@ -712,6 +712,15 @@ form.pv .hs-btn.btn{border-radius:999px;box-shadow:none;background:var(--ink);co
 .tap2{width:62%;aspect-ratio:1;border:0;border-radius:50%;background:var(--red,#d8433c);color:#fff;font:inherit;font-size:34px;letter-spacing:.1em;box-shadow:0 8px 16px rgba(43,33,64,.25),inset 0 -6px 0 rgba(0,0,0,.14);touch-action:none;transition:transform .25s var(--spring)}
 .tap2:active{transform:scale(.93);transition:none}
 .shk-why{font-size:12px;color:var(--hs-ink2,#6b6180);margin:6px 0 0;text-align:center}
+
+/* 手機按鈕統一綠色（紅色太刺眼）；左右鍵不用大片白卡 */
+:root{--go:#3f8f6b;--go-d:#2c6e51;--go-l:#57a882}
+.tap2{background:linear-gradient(var(--go-l),var(--go));box-shadow:0 8px 16px rgba(31,90,64,.28),inset 0 -6px 0 rgba(0,0,0,.14);font-size:28px}
+.lr.lr2 button{background:linear-gradient(var(--go-l),var(--go));color:#fff;box-shadow:0 8px 0 var(--go-d),0 14px 30px rgba(31,90,64,.22);font-size:17px;gap:10px}
+.lr.lr2 button i{width:auto;height:auto;background:none;font-size:52px;color:#fff;line-height:1}
+.lr.lr2 button.on{background:var(--go-d);color:#fff;transform:translateY(6px);box-shadow:0 2px 0 var(--go-d)}
+.lr.lr2 button.on i{background:none;color:#fff}
+.pad .btn:not(.ghost):not(.light){background:var(--go);box-shadow:0 6px 0 var(--go-d)}
 /* ===== 去 AI 味：手機搖桿（A 白盤）＋ 連線膠囊 ＋ 鎖畫面 ===== */
 :root{--spring:cubic-bezier(.22,1.35,.36,1);--dish:#f4eff7;--dish-line:#b8aec6;--mono:"JetBrains Mono","SFMono-Regular",ui-monospace,Menlo,Consolas,monospace;--ok:#1f8a5b}
 .pad{padding:max(16px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
@@ -3705,7 +3714,7 @@ function startController(code) {
     const st = walkEl.root, card = st.querySelector('#wkCard'), hint = st.querySelector('#wkHint');
     if (m.lead) {
       const g = m.games.find(x => x.id === m.sel), i = m.games.findIndex(x => x.id === m.sel);
-      st.parentElement.style.setProperty('--tone', g ? g.tone : '#5d5373'); st.style.setProperty('--knob', '#d8433c');
+      st.parentElement.style.setProperty('--tone', g ? g.tone : '#5d5373'); st.style.setProperty('--knob', 'var(--go)');
       card.className = 'wk-card' + (g ? '' : ' plain'); if (g) card.style.setProperty('--tone', g.tone);
       card.innerHTML = g ? `<p class="hs-kick">${esc(L('你現在站在', 'You are on'))} ・ ${esc(g.kick || '')}</p><h1 class="hs-title">${esc(g.title)}${g.cnt ? `<span class="hs-cnt num">${esc(g.cnt)}</span>` : ''}</h1><p class="hs-desc">${esc(g.blurb || g.desc)}</p>
           ${g.pills && g.pills.length ? `<div class="hs-pills">${g.pills.map(x => `<span class="hs-pill"><i></i>${esc(x)}</span>`).join('')}</div>` : ''}<div class="wk-dots" id="wkDots"></div>`
@@ -3950,7 +3959,7 @@ function startController(code) {
           onShake = null;
           const goal = m.goal || 100; let k = 0;
           const st = shell(`<div class="pv" style="--tone:#c8423b;justify-content:center"><div class="hs-card shk"><p class="hs-kick">${esc(L('麋鹿狂奔', 'Reindeer Dash'))}</p>
-            <div class="tap2w"><button class="tap2" id="tap" aria-label="${esc(L('點', 'Tap'))}">${esc(L('點', 'TAP'))}</button></div><p class="shk-t">${esc(L('一直點', 'Keep tapping'))}</p>
+            <div class="tap2w"><button class="tap2" id="tap">${esc(L('按我', 'TAP'))}</button></div><p class="shk-t">${esc(L('一直點', 'Keep tapping'))}</p>
             <div class="shk-bar"><i id="shB"></i></div><p class="shk-n"><b class="num" id="cnt">0</b> / ${goal}</p><p class="shk-why">${esc(why)}</p></div></div>`);
           st.style.justifyContent = 'center';
           const cnt = document.getElementById('cnt'), bar = document.getElementById('shB');
