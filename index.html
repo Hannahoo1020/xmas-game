@@ -836,21 +836,21 @@ const MODEL = {
     if (o.hat !== false) santaHat(g, 0, .99, 0, .18, .15);
     else { const hr = add(g, ball(.2), SNOW_C, 0, .9, -.04); hr.scale.set(1.04, .9, .95); add(g, ball(.19), SKIN, 0, .86, .015); eyes(g, .92, .185, .07); }
   },
-  // 烤雞：直立、戴墨鏡，沒有頭
+  // 烤雞：直立、戴墨鏡，沒有頭；兩隻雞腿朝上，露出白色骨頭
   chicken(g, o) {
     const sk = '#c9772f', dk = '#a65a22', bone = '#fbf3e4', sg = '#141019';
-    const b = add(g, ball(.34, 2), mat(sk, {roughness: .45}), 0, .62, 0); b.scale.set(1.05, 1.3, .95);
-    add(g, ball(.22, 1), mat(sk, {roughness: .45}), 0, .98, -.02).scale.set(1.2, .7, 1);
+    const b = add(g, ball(.34, 2), mat(sk, {roughness: .45}), 0, .52, 0); b.scale.set(1.05, 1.25, .95);
     for (const s of [-1, 1]) {
-      const leg = add(g, ball(.15, 1), sk, s * .17, .28, .06); leg.scale.set(.9, 1.4, .9);
-      add(g, cyl(.035, .035, .16, 6), bone, s * .19, .08, .08);
-      add(g, ball(.05, 0), bone, s * .21, .02, .08); add(g, ball(.05, 0), bone, s * .15, .02, .08);
-      const w = add(g, ball(.12, 1), dk, s * .36, .66, 0); w.scale.set(.55, 1.2, 1);
+      const leg = new THREE.Group(); leg.position.set(s * .26, .55, .12); leg.rotation.z = -s * .45; leg.rotation.x = .25; g.add(leg);
+      add(leg, ball(.13, 1), sk, 0, 0, 0).scale.set(1, 1.5, 1);
+      add(leg, cyl(.035, .035, .26, 6), bone, 0, .3, 0);
+      add(leg, ball(.055, 1), bone, -.035, .44, 0); add(leg, ball(.055, 1), bone, .035, .44, 0);
+      const w = add(g, ball(.12, 1), dk, s * .35, .4, -.06); w.scale.set(.55, 1.1, 1);
     }
-    for (const s of [-1, 1]) add(g, box(.16, .09, .03), sg, s * .1, .88, .3);
-    add(g, box(.06, .025, .03), sg, 0, .9, .3);
-    for (const s of [-1, 1]) add(g, box(.025, .025, .22), sg, s * .19, .9, .2);
-    if (o.hat) santaHat(g, .04, 1.1, -.02, .17, .3);
+    for (const s of [-1, 1]) add(g, box(.16, .09, .03), sg, s * .1, .66, .32);
+    add(g, box(.06, .025, .03), sg, 0, .68, .32);
+    for (const s of [-1, 1]) add(g, box(.025, .025, .2), sg, s * .19, .68, .22);
+    if (o.hat) santaHat(g, 0, .93, -.02, .17, .2);
   },
   // 黃色的熊，穿紅色上衣
   ybear(g, o) {
