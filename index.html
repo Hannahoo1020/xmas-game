@@ -3821,14 +3821,14 @@ function startController(code) {
         return;
       }
       case 'elim': {
-        // 主控手機：誰在答題＋倒數，按「正確（說對了・出局）」或「錯誤（說錯了・過關）」
+        // 主控手機：誰在答題＋倒數，按 ✕ 出局 或 ✓ 過關
         const st = shell(`<div class="pv we" style="--tone:#cf5a86">
           ${m.mine ? `<div class="we-hand"><svg width="30" height="34" viewBox="0 0 30 34" aria-hidden="true"><rect x="7" y="2" width="16" height="30" rx="4" fill="#c8302c"/><rect x="10" y="6" width="10" height="19" rx="2" fill="#fff"/><path d="M1 21 Q4 15 7 18" stroke="#f0a92b" stroke-width="2.4" fill="none" stroke-linecap="round"/><path d="M29 13 Q26 7 23 10" stroke="#f0a92b" stroke-width="2.4" fill="none" stroke-linecap="round"/></svg><span>${esc(L('輪到你答題了！\n請把手機交給旁邊的人幫你按', 'Your turn to answer!\nHand this phone to someone next to you'))}</span></div>` : ''}
           <div class="hs-card"><p class="hs-kick">${esc(L(`不能說對・第 ${m.qn} 題`, `Wrong Answers · Q${m.qn}`))}</p><p class="we-q">${esc(m.q)}</p>
             <div class="we-who">${avHTML(m.cur, 'sm')}<div><b>${esc(m.mine ? L(`${m.cur.name}（你）`, `${m.cur.name} (you)`) : m.cur.name)}</b><small id="weS">${esc(m.left > 0 ? L('正在答題', 'Answering') : L('時間到，請判定', 'Time is up, judge now'))}</small></div>
             <div class="we-ring" id="weR" style="--p:${(m.left / m.T * 100).toFixed(1)}%"><span class="num" id="weN">${Math.ceil(m.left)}</span></div></div></div>
-          <div class="we-jg"><button class="we-jb right" data-a="right"><i aria-hidden="true">✕</i><b>${esc(L('正確', 'Right'))}</b><span>${esc(L('說對了・出局', 'Said a right one · out'))}</span></button>
-            <button class="we-jb wrong" data-a="wrong"><i aria-hidden="true">✓</i><b>${esc(L('錯誤', 'Wrong'))}</b><span>${esc(L('說錯了・過關', 'Said a wrong one · safe'))}</span></button></div>
+          <div class="we-jg"><button class="we-jb right" data-a="right"><i aria-hidden="true">✕</i><b>${esc(L('出局', 'Out'))}</b></button>
+            <button class="we-jb wrong" data-a="wrong"><i aria-hidden="true">✓</i><b>${esc(L('過關', 'Safe'))}</b></button></div>
           <div class="hs-card we-prog"><span>${esc(L('這題', 'This Q'))}</span>${m.players.map(p => `<span class="d ${p.out ? 'out' : ''} ${p.done && !p.out ? 'done' : ''} ${p.now ? 'now' : ''}">${avHTML(p, 'sm')}</span>`).join('')}<em>${esc(L(`${m.judgedN} / ${m.aliveN + (m.players.filter(p => p.out && p.done).length)} 人答過`, `${m.judgedN} answered`))}</em></div>
           <div class="we-sm"><button data-a="undo" ${m.canUndo ? '' : 'disabled'}>${esc(L('復原', 'Undo'))}</button><button class="dk" data-a="next">${esc(L('下一題', 'Next Q'))}</button><button data-a="end">${esc(L('結束這局', 'End round'))}</button></div></div>`);
         st.style.justifyContent = 'flex-start';
