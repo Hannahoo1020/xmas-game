@@ -389,6 +389,31 @@ body[data-screen=home].w3d .host,body[data-screen=intro].w3d .host,body[data-scr
 .cth img,.cth .av{width:52px;height:52px;border-radius:50%;box-shadow:none}
 .cth[aria-pressed=true]{background:var(--ink);color:#fff}
 .cth.gone{opacity:.4}
+.we{gap:12px}
+.we .hs-card{padding:18px 20px}
+.we-q{font-size:20px;line-height:1.35;margin:6px 0 0}
+.we-who{display:flex;align-items:center;gap:12px;margin-top:14px;background:var(--hs-soft,#f6f1f5);border-radius:18px;padding:10px 12px}
+.we-who .av.sm{width:48px;height:48px;box-shadow:none}
+.we-who b{font-weight:400;font-size:18px;display:block}.we-who small{font-size:13px;color:var(--hs-ink2,#6b6180)}
+.we-ring{margin-left:auto;width:54px;height:54px;border-radius:50%;background:conic-gradient(var(--tone) var(--p,100%),#e7dfe9 0);display:grid;place-items:center;flex:none}
+.we-ring span{width:42px;height:42px;border-radius:50%;background:#fff;display:grid;place-items:center;font-size:20px}
+.we-ring.big{width:150px;height:150px;margin:8px auto 0}.we-ring.big span{width:124px;height:124px;font-size:56px}
+.we-jg{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.we-jb{border:0;border-radius:24px;min-height:150px;font:inherit;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;box-shadow:0 8px 0 rgba(0,0,0,.14);cursor:pointer;touch-action:manipulation}
+.we-jb:active{transform:translateY(5px);box-shadow:0 3px 0 rgba(0,0,0,.14)}
+.we-jb:disabled{opacity:.55}
+.we-jb b{font-weight:400;font-size:34px;line-height:1}.we-jb span{font-size:14px;opacity:.92}.we-jb i{font-style:normal;font-size:26px}
+.we-jb.right{background:#c8302c}.we-jb.wrong{background:#1f8a5b}
+.we-prog{display:flex;flex-direction:row!important;align-items:center;gap:6px;font-size:13px;color:var(--hs-ink2,#6b6180);padding:12px 16px!important;flex-wrap:wrap}
+.we-prog .d{position:relative;display:inline-flex}.we-prog .av.sm{width:26px;height:26px;box-shadow:none}
+.we-prog .d.done::after{content:"✓";position:absolute;right:-4px;bottom:-4px;width:14px;height:14px;border-radius:50%;background:#1f8a5b;color:#fff;font-size:9px;display:grid;place-items:center}
+.we-prog .d.out{opacity:.35}.we-prog .d.now .av{box-shadow:0 0 0 2px #fff,0 0 0 4px var(--tone)}
+.we-prog em{font-style:normal;margin-left:auto}
+.we-sm{display:flex;gap:8px}.we-sm button{flex:1;border:0;border-radius:999px;min-height:44px;font:inherit;font-size:15px;background:#fff;color:var(--ink);box-shadow:inset 0 0 0 1px rgba(43,33,64,.18);cursor:pointer}
+.we-sm button.dk{background:var(--ink);color:#fff;box-shadow:none}.we-sm button:disabled{opacity:.45}
+.we-hand{background:#fff3d6;border:1.5px solid #f0a92b;border-radius:18px;padding:12px 14px;display:flex;gap:12px;align-items:center;font-size:15px;line-height:1.45;white-space:pre-line;color:var(--ink)}
+.we-turn{text-align:center;align-items:center}
+.we-big{font-size:30px;margin:8px 0 0}.we-sub{color:var(--hs-ink2,#6b6180);font-size:15px;margin:14px 0 0}
 .hat-tg{display:flex;align-items:center;gap:10px;align-self:flex-start;border:0;background:var(--paper-2);border-radius:999px;padding:6px 14px 6px 6px;font:inherit;font-size:15px;color:var(--ink);min-height:0;cursor:pointer}
 .hat-tg .sw{width:40px;height:24px;border-radius:12px;background:#d8d0dc;position:relative;transition:background .2s}
 .hat-tg .sw i{position:absolute;left:3px;top:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:transform .25s cubic-bezier(.22,1.35,.36,1);box-shadow:0 1px 3px rgba(0,0,0,.2)}
@@ -2397,34 +2422,58 @@ function startHost() {
       start(ctx) {
         const ps = ctx.players, T = CONFIG.wrongAnswers.turnTime;
         const order = shuffle(ps.map(p => p.name));
-        const st = {alive: [...order], out: [], cur: order[0], t0: performance.now(), qs: shuffle(WRONG_ANSWER_QUESTIONS), qi: 0, over: false};
+        // judged = 這一題已經被判定過的人；全部判定完自動換下一題；時間到不會自動換人，要等主控按
+        const st = {alive: [...order], out: [], cur: order[0], t0: performance.now(), qs: shuffle(WRONG_ANSWER_QUESTIONS), qi: 0, judged: [], hist: [], over: false};
         const P = n => players.get(n);
         const nextAlive = from => { const i = order.indexOf(from); for (let k = 1; k <= order.length; k++) { const n = order[(i + k) % order.length]; if (st.alive.includes(n)) return n; } return null; };
+        const left = () => Math.max(0, T - (performance.now() - st.t0) / 1000);
+        const pv = n => { const x = P(n) || {name: n}; return {name: n, color: x.color, char: x.char, photo: x.photo}; };
         function draw() {
-          const q = st.qs[st.qi % st.qs.length], cp = P(st.cur);
+          const q = st.qs[st.qi % st.qs.length], cp = P(st.cur), l = left();
           ctx.render(`<div class="topbar"><h2>${esc(L('不能說對大挑戰', 'Wrong Answers Only'))}</h2><div class="timer">${esc(L(`剩 ${st.alive.length} 人`, `${st.alive.length} left`))}</div></div>
             <div class="center"><div class="qbox"><div class="q">${esc(LX(q))}</div></div>
-            ${cp ? `<div class="turn pop-in"><div class="ring" id="ring"><span class="num" id="sec">${T}</span></div>${avHTML(cp, 'md')}<b>${esc(L(`輪到 ${cp.name}`, `${cp.name}, go!`))}</b></div>` : ''}
+            ${cp ? `<div class="turn pop-in"><div class="ring" id="ring" style="--p:${(l / T).toFixed(3)}"><span class="num" id="sec">${Math.ceil(l)}</span></div>${avHTML(cp, 'md')}<b id="turnT">${esc(l > 0 ? L(`輪到 ${cp.name}`, `${cp.name}, go!`) : L(`${cp.name}・時間到`, `${cp.name} · time's up`))}</b></div>` : ''}
             <div class="avrow">${order.map(n => `<div class="${n === st.cur ? 'now' : ''}">${avHTML(P(n) || {}, 'md' + (st.alive.includes(n) ? '' : ' out'))}${esc(n)}</div>`).join('')}</div></div>`);
           push();
         }
         function push() {
-          const S = leader();
+          const S = leader(), q = LX(st.qs[st.qi % st.qs.length]), l = left(), qn = st.qi + 1;
           ps.forEach(p => {
             if (p === S) return;
-            ctx.send(p, {view: 'msg', text: !st.alive.includes(p.name) ? L('你出局了\n繼續看大家亂答 😆', 'You are out\nEnjoy the chaos 😆') : p.name === st.cur ? L('輪到你了！\n快說一個錯的答案', 'Your turn!\nSay a wrong answer') : L('看大螢幕的題目\n輪到你時說錯的答案', 'Watch the screen\nSay a wrong answer on your turn')});
+            if (!st.alive.includes(p.name)) return ctx.send(p, {view: 'msg', text: L('你出局了\n繼續看大家亂答 😆', 'You are out\nEnjoy the chaos 😆')});
+            if (p.name === st.cur) return ctx.send(p, {view: 'wturn', qn, left: l, T, at: Date.now()});
+            ctx.send(p, {view: 'msg', text: L(`${st.cur} 正在答題\n輪到你時說一個錯的答案`, `${st.cur} is answering\nSay a wrong answer on your turn`)});
           });
-          if (S) send(S, {view: 'elim', cur: st.cur, canUndo: st.out.length > 0, players: order.map(n => { const x = P(n) || {name: n}; return {name: n, color: x.color, char: x.char, photo: x.photo, out: !st.alive.includes(n)}; })});
+          if (S) send(S, {view: 'elim', q, qn, T, left: l, cur: pv(st.cur), mine: S.name === st.cur, canUndo: st.hist.length > 0,
+            judgedN: st.judged.length, aliveN: st.alive.length,
+            players: order.map(n => ({...pv(n), out: !st.alive.includes(n), done: st.judged.includes(n), now: n === st.cur}))});
         }
-        function nextTurn() { st.cur = nextAlive(st.cur); st.t0 = performance.now(); draw(); }
+        const snap = () => st.hist.push(JSON.stringify({alive: st.alive, out: st.out, cur: st.cur, qi: st.qi, judged: st.judged}));
+        function newQuestion() { st.qi++; st.judged = []; }
+        function judge(isOut) {
+          if (!st.cur) return;
+          snap();
+          const who = st.cur, nxt = nextAlive(who);
+          st.judged.push(who);
+          if (isOut) {
+            st.alive = st.alive.filter(n => n !== who); st.out.push(who);
+            toast(L(`${who} 說對了，出局！`, `${who} said a right answer, out!`));
+            if (st.alive.length <= (ps.length > 1 ? 1 : 0)) return end();
+          }
+          // 這一題活著的人都答過了 → 自動換下一題
+          if (st.alive.every(n => st.judged.includes(n))) newQuestion();
+          st.cur = isOut ? (nxt === who ? st.alive[0] : nxt) : nextAlive(who);
+          st.t0 = performance.now(); draw();
+        }
         const tick = setInterval(() => {
           if (st.over) return;
           if (gameHold) { st.t0 = performance.now(); return; }
-          const left = T - (performance.now() - st.t0) / 1000;
-          if (left <= 0) return nextTurn();
-          const r = document.getElementById('ring'), s = document.getElementById('sec');
-          if (r) r.style.setProperty('--p', Math.max(0, left / T).toFixed(3));
-          if (s) s.textContent = Math.ceil(left);
+          const l = left();
+          const r = document.getElementById('ring'), sc = document.getElementById('sec');
+          if (r) r.style.setProperty('--p', (l / T).toFixed(3));
+          if (sc) sc.textContent = Math.ceil(l);
+          if (l <= 0 && !st.timeUp) { st.timeUp = true; const t = document.getElementById('turnT'); if (t) t.textContent = L(`${st.cur}・時間到`, `${st.cur} · time's up`); }
+          if (l > 0) st.timeUp = false;
         }, 100);
         function end() {
           if (st.over) return; st.over = true; clearInterval(tick);
@@ -2434,17 +2483,10 @@ function startHost() {
         return {
           input(p, msg) {
             if (st.over || p !== leader() || msg.t !== 'elim') return;
-            if (msg.a === 'out' && st.alive.includes(msg.name)) {
-              const wasCur = msg.name === st.cur, nxt = nextAlive(msg.name);
-              st.alive = st.alive.filter(n => n !== msg.name); st.out.push(msg.name);
-              toast(L(`${msg.name} 出局！`, `${msg.name} is out!`));
-              if (st.alive.length <= (ps.length > 1 ? 1 : 0)) return end();
-              st.qi++;   // 有人出局就換一題
-              if (wasCur) { st.cur = nxt; st.t0 = performance.now(); }
-              draw();
-            } else if (msg.a === 'undo' && st.out.length) {
-              const n = st.out.pop(); st.alive = order.filter(x => st.alive.includes(x) || x === n); draw();
-            } else if (msg.a === 'skip') { st.qi++; draw(); }
+            if (msg.a === 'right') judge(true);          // 正確＝說對了＝出局
+            else if (msg.a === 'wrong') judge(false);    // 錯誤＝說錯了＝過關
+            else if (msg.a === 'undo' && st.hist.length) { Object.assign(st, JSON.parse(st.hist.pop())); st.t0 = performance.now(); draw(); }
+            else if (msg.a === 'next') { snap(); newQuestion(); st.t0 = performance.now(); draw(); }
             else if (msg.a === 'end') end();
           },
           stop() { st.over = true; clearInterval(tick); }
@@ -3632,15 +3674,46 @@ function startController(code) {
         return;
       }
       case 'elim': {
-        const st = shell(`<h2 style="font-size:22px">${esc(L('誰說錯了就按誰', 'Tap whoever slips up'))}</h2>
-          <p class="muted" style="margin:0">${esc(L('說對、不同類、重複、或卡住 → 出局', 'Right answer, wrong kind, repeat or freeze → out'))}</p>
-          <div class="elim">${m.players.map(p => `<button data-n="${esc(p.name)}" class="${p.out ? 'out' : ''} ${p.name === m.cur ? 'now' : ''}" ${p.out ? 'disabled' : ''}>${avHTML(p, 'sm')}${esc(p.name)}</button>`).join('')}</div>
-          <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center">
-            <button class="btn ghost mini-btn" data-a="undo" ${m.canUndo ? '' : 'disabled'}>${esc(L('復原', 'Undo'))}</button>
-            <button class="btn ghost mini-btn" data-a="skip">${esc(L('換一題', 'New question'))}</button>
-            <button class="btn ghost mini-btn" data-a="end">${esc(L('結束這局', 'End round'))}</button></div>`);
-        st.querySelectorAll('[data-n]').forEach(b => b.onclick = () => { sendC({t: 'elim', a: 'out', name: b.dataset.n}); if (navigator.vibrate) navigator.vibrate(20); });
-        st.querySelectorAll('[data-a]').forEach(b => b.onclick = () => { if (b.dataset.a === 'end' && !confirm(L('確定要結束這局？', 'End this round?'))) return; sendC({t: 'elim', a: b.dataset.a}); });
+        // 主控手機：誰在答題＋倒數，按「正確（說對了・出局）」或「錯誤（說錯了・過關）」
+        const st = shell(`<div class="pv we" style="--tone:#cf5a86">
+          ${m.mine ? `<div class="we-hand"><svg width="30" height="34" viewBox="0 0 30 34" aria-hidden="true"><rect x="7" y="2" width="16" height="30" rx="4" fill="#c8302c"/><rect x="10" y="6" width="10" height="19" rx="2" fill="#fff"/><path d="M1 21 Q4 15 7 18" stroke="#f0a92b" stroke-width="2.4" fill="none" stroke-linecap="round"/><path d="M29 13 Q26 7 23 10" stroke="#f0a92b" stroke-width="2.4" fill="none" stroke-linecap="round"/></svg><span>${esc(L('輪到你答題了！\n請把手機交給旁邊的人幫你按', 'Your turn to answer!\nHand this phone to someone next to you'))}</span></div>` : ''}
+          <div class="hs-card"><p class="hs-kick">${esc(L(`不能說對・第 ${m.qn} 題`, `Wrong Answers · Q${m.qn}`))}</p><p class="we-q">${esc(m.q)}</p>
+            <div class="we-who">${avHTML(m.cur, 'sm')}<div><b>${esc(m.mine ? L(`${m.cur.name}（你）`, `${m.cur.name} (you)`) : m.cur.name)}</b><small id="weS">${esc(m.left > 0 ? L('正在答題', 'Answering') : L('時間到，請判定', 'Time is up, judge now'))}</small></div>
+            <div class="we-ring" id="weR" style="--p:${(m.left / m.T * 100).toFixed(1)}%"><span class="num" id="weN">${Math.ceil(m.left)}</span></div></div></div>
+          <div class="we-jg"><button class="we-jb right" data-a="right"><i aria-hidden="true">✕</i><b>${esc(L('正確', 'Right'))}</b><span>${esc(L('說對了・出局', 'Said a right one · out'))}</span></button>
+            <button class="we-jb wrong" data-a="wrong"><i aria-hidden="true">✓</i><b>${esc(L('錯誤', 'Wrong'))}</b><span>${esc(L('說錯了・過關', 'Said a wrong one · safe'))}</span></button></div>
+          <div class="hs-card we-prog"><span>${esc(L('這題', 'This Q'))}</span>${m.players.map(p => `<span class="d ${p.out ? 'out' : ''} ${p.done && !p.out ? 'done' : ''} ${p.now ? 'now' : ''}">${avHTML(p, 'sm')}</span>`).join('')}<em>${esc(L(`${m.judgedN} / ${m.aliveN + (m.players.filter(p => p.out && p.done).length)} 人答過`, `${m.judgedN} answered`))}</em></div>
+          <div class="we-sm"><button data-a="undo" ${m.canUndo ? '' : 'disabled'}>${esc(L('復原', 'Undo'))}</button><button class="dk" data-a="next">${esc(L('下一題', 'Next Q'))}</button><button data-a="end">${esc(L('結束這局', 'End round'))}</button></div></div>`);
+        st.style.justifyContent = 'flex-start';
+        st.querySelectorAll('[data-a]').forEach(b => b.onclick = () => {
+          if (b.dataset.a === 'end' && !confirm(L('確定要結束這局？', 'End this round?'))) return;
+          sendC({t: 'elim', a: b.dataset.a}); if (navigator.vibrate) navigator.vibrate(20);
+          if (b.dataset.a === 'right' || b.dataset.a === 'wrong') st.querySelectorAll('.we-jb').forEach(x => x.disabled = true);
+        });
+        const t0 = Date.now(), L0 = m.left;
+        clearInterval(window.__weT);
+        window.__weT = setInterval(() => {
+          const n = document.getElementById('weN'); if (!n) return clearInterval(window.__weT);
+          const l = Math.max(0, L0 - (Date.now() - t0) / 1000);
+          n.textContent = Math.ceil(l); document.getElementById('weR').style.setProperty('--p', (l / m.T * 100).toFixed(1) + '%');
+          if (l <= 0) { document.getElementById('weS').textContent = L('時間到，請判定', 'Time is up, judge now'); clearInterval(window.__weT); }
+        }, 100);
+        return;
+      }
+      case 'wturn': {
+        // 其他人的手機：輪到自己時，大大的倒數
+        shell(`<div class="pv" style="--tone:#cf5a86"><div class="hs-card we-turn"><p class="hs-kick">${esc(L(`不能說對・第 ${m.qn} 題`, `Wrong Answers · Q${m.qn}`))}</p>
+          <p class="we-big">${esc(L('輪到你了！', 'Your turn!'))}</p><div class="we-ring big" id="wtR" style="--p:${(m.left / m.T * 100).toFixed(1)}%"><span class="num" id="wtN">${Math.ceil(m.left)}</span></div>
+          <p class="we-sub" id="wtS">${esc(L('說一個錯的答案，但要跟題目同一類', 'Say a wrong answer of the same kind'))}</p></div></div>`);
+        if (navigator.vibrate) navigator.vibrate([30, 60, 30]);
+        const t0 = Date.now(), L0 = m.left;
+        clearInterval(window.__wtT);
+        window.__wtT = setInterval(() => {
+          const n = document.getElementById('wtN'); if (!n) return clearInterval(window.__wtT);
+          const l = Math.max(0, L0 - (Date.now() - t0) / 1000);
+          n.textContent = Math.ceil(l); document.getElementById('wtR').style.setProperty('--p', (l / m.T * 100).toFixed(1) + '%');
+          if (l <= 0) { document.getElementById('wtS').textContent = L('時間到！等主控判定', 'Time is up! Waiting for the host'); clearInterval(window.__wtT); }
+        }, 100);
         return;
       }
       case 'teamscore': {
