@@ -699,6 +699,19 @@ form.pv .hs-btn.btn{border-radius:999px;box-shadow:none;background:var(--ink);co
 .hs-qpill .code{font-family:var(--mono);font-size:18px;letter-spacing:.1em}
 .hs-qpill .n{font-family:var(--mono);font-size:12px;color:var(--hs-ink2)}
 .hs-qpill i{background:var(--ink);width:32px;height:32px}
+
+/* ===== 去 AI 味：遊戲裡面 ===== */
+.timer{font-family:var(--mono);letter-spacing:.04em;color:var(--ink)}
+.mini-qr{background:#fffdf8;padding:0 0 8px;overflow:hidden;border-radius:14px;width:112px;box-shadow:0 10px 26px rgba(43,33,64,.18)}
+.mini-qr .t{display:flex;justify-content:space-between;align-items:center;background:var(--red,#d8433c);color:#fff;font-size:11px;padding:5px 10px;margin-bottom:8px}
+.mini-qr .t b{color:#fff;font-family:var(--mono);letter-spacing:.12em;font-size:13px}
+.mini-qr svg{width:calc(100% - 16px);margin:0 8px}
+.slegend i.dot{width:10px;height:10px;border-radius:50%}
+
+.tap2w{width:min(64vw,250px);aspect-ratio:1;border-radius:50%;background:var(--dish);box-shadow:inset 0 3px 10px rgba(43,33,64,.12);display:grid;place-items:center;margin:14px auto 4px}
+.tap2{width:62%;aspect-ratio:1;border:0;border-radius:50%;background:var(--red,#d8433c);color:#fff;font:inherit;font-size:34px;letter-spacing:.1em;box-shadow:0 8px 16px rgba(43,33,64,.25),inset 0 -6px 0 rgba(0,0,0,.14);touch-action:none;transition:transform .25s var(--spring)}
+.tap2:active{transform:scale(.93);transition:none}
+.shk-why{font-size:12px;color:var(--hs-ink2,#6b6180);margin:6px 0 0;text-align:center}
 /* ===== 去 AI 味：手機搖桿（A 白盤）＋ 連線膠囊 ＋ 鎖畫面 ===== */
 :root{--spring:cubic-bezier(.22,1.35,.36,1);--dish:#f4eff7;--dish-line:#b8aec6;--mono:"JetBrains Mono","SFMono-Regular",ui-monospace,Menlo,Consolas,monospace;--ok:#1f8a5b}
 .pad{padding:max(16px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
@@ -1979,6 +1992,7 @@ function startHost() {
   const sendAll = msg => list().forEach(p => send(p, msg));
   const joinUrl = () => location.origin + location.pathname + '?room=' + code;
   let qrCache = ['', ''];
+  const fmtT = s => { s = Math.max(0, Math.round(+s || 0)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
   const qrSvg = () => {
     if (qrCache[0] !== code) { const qr = qrcode(0, 'M'); qr.addData(joinUrl()); qr.make(); qrCache = [code, qr.createSvgTag({cellSize: 6, margin: 2, scalable: true})]; }
     return qrCache[1];
@@ -1988,7 +2002,7 @@ function startHost() {
     document.body.dataset.screen = screen;
     if (world) world.setMode(screen === 'home' || screen === 'spin' ? screen : ['intro', 'mode', 'signup'].includes(screen) ? 'intro' : 'off');
     const hs = html.includes('class="hs-l"');
-    $app.innerHTML = `<div class="host${hs ? ' hs' : ''}">${html}</div>${!hs && screen !== 'home' && code && players.size < CONFIG.maxPlayers && !(current && current.game.live) && !(screen === 'results') ? `<div class="mini-qr">${qrSvg()}<span>${esc(L('掃我加入', 'Scan to join'))} <b>${code}</b></span></div>` : ''}`;
+    $app.innerHTML = `<div class="host${hs ? ' hs' : ''}">${html}</div>${!hs && screen !== 'home' && code && players.size < CONFIG.maxPlayers && !(current && current.game.live) && !(screen === 'results') ? `<div class="mini-qr"><span class="t">${esc(L('登島', 'JOIN'))}<b>${code}</b></span>${qrSvg()}</div>` : ''}`;
   };
   const chip = () => `<div class="room-chip">${esc(L('房間', 'Room'))} <b class="num">${code}</b></div>`;
   const leader = () => players.get(leaderName);
@@ -2036,7 +2050,7 @@ function startHost() {
     /* ---------- 1. 麋鹿狂奔 ---------- */
     {
       id: 'reindeer', icon: 'deer', tone: '#c8423b', mascot: 'reindeer', mark: 'track', kind: 'all', title: ['麋鹿狂奔', 'Reindeer Dash'], desc: ['全員・搖手機', 'Everyone · shake'],
-      rule: ['握緊手機用力上下搖！搖越快，你的麋鹿跑越快。小心別讓手機飛出去 😂', 'Grip your phone and shake it hard! The faster you shake, the faster your reindeer runs.'],
+      rule: ['握緊手機用力上下搖，搖越快麋鹿跑越快。', 'Grip your phone and shake it hard! The faster you shake, the faster your reindeer runs.'],
       start(ctx) {
         const {finishShakes: finishTaps, timeLimit} = CONFIG.reindeer;
         const ps = ctx.players;
@@ -2048,11 +2062,11 @@ function startHost() {
         let race = null;
         if (THREE && world) {
           ctx.render(`<canvas class="g3d" id="g3d"></canvas><div class="g3d-tags" id="g3dt"></div>
-            <div class="topbar"><h2>${esc(L('麋鹿狂奔', 'Reindeer Dash'))}</h2><div class="timer num" id="tm">${esc(L(`剩 ${st.left} 秒`, `${st.left}s left`))}</div></div>
+            <div class="topbar"><h2>${esc(L('麋鹿狂奔', 'Reindeer Dash'))}</h2><div class="timer num" id="tm">${fmtT(st.left)}</div></div>
             <div class="rank3"><h3>${esc(L('誰跑最前面', 'Who’s ahead'))}</h3><div id="rk"></div></div>`);
           try { race = makeRace(document.getElementById('g3d'), document.getElementById('g3dt'), ps); } catch (e) { console.warn('3D 跑道失敗', e); race = null; }
         }
-        if (!race) ctx.render(`<div class="topbar"><h2>${esc(L('麋鹿狂奔', 'Reindeer Dash'))}</h2><div class="timer num" id="tm">${st.left}s</div></div><div class="track">${ps.map((p, i) =>
+        if (!race) ctx.render(`<div class="topbar"><h2>${esc(L('麋鹿狂奔', 'Reindeer Dash'))}</h2><div class="timer num" id="tm">${fmtT(st.left)}</div></div><div class="track">${ps.map((p, i) =>
           `<div class="lane"><div class="runner" id="rn${i}" style="left:0%">
             <svg class="deer" style="color:${p.color};animation-delay:-${(i * .13).toFixed(2)}s"><use href="#deer"/></svg>${avHTML(p, 'sm')}
             <span>${esc(p.name)} <em></em></span></div></div>`).join('')}</div>`);
@@ -2062,7 +2076,7 @@ function startHost() {
             ps.forEach(p => { const place = st.done.indexOf(p.name); race.set(p.name, st.taps[p.name] / finishTaps, place >= 0 ? L(`第 ${place + 1}`, `#${place + 1}`) : ''); });
             const rk = document.getElementById('rk');
             if (rk) rk.innerHTML = [...ps].sort((a, b) => st.taps[b.name] - st.taps[a.name]).map((p, i) => `<div style="--c:${p.color}"><i>${i + 1}</i><span class="n">${esc(p.name)}</span><span class="b"><em style="width:${Math.min(100, st.taps[p.name] / finishTaps * 100)}%"></em></span></div>`).join('');
-            const tm = document.getElementById('tm'); if (tm) tm.textContent = L(`剩 ${st.left} 秒`, `${st.left}s left`);
+            const tm = document.getElementById('tm'); if (tm) tm.textContent = fmtT(st.left);
             return;
           }
           ps.forEach((p, i) => {
@@ -2092,7 +2106,7 @@ function startHost() {
             st.taps[p.name]++;
             if (st.taps[p.name] >= finishTaps) {
               st.done.push(p.name);
-              ctx.send(p, {view: 'msg', text: `抵達終點！第 ${st.done.length} 名`});
+              ctx.send(p, {view: 'msg', text: `到終點，第 ${st.done.length} 名`});
               if (st.done.length === ps.length) finish();
             }
             redraw();
@@ -2117,7 +2131,7 @@ function startHost() {
         let V3 = null, g = null, SPR = null, BG = null;
         if (THREE && world) {
           ctx.render(`<canvas class="g3d" id="g3d"></canvas><div class="g3d-tags" id="g3dt"></div>
-            <div class="topbar"><h2>${esc(L('接接禮物', 'Gift Grab'))}</h2><div class="rule2">${esc(L('按住手機 ◀ ▶ 移動雪橇　禮物 +1　金星 +3　煤炭 −2', 'Hold ◀ ▶ to move · gift +1 · star +3 · coal −2'))}</div><div class="timer" id="tm"></div></div>
+            <div class="topbar"><h2>${esc(L('接接禮物', 'Gift Grab'))}</h2><div class="slegend"><span><i class="dot" style="background:#d8433c"></i>${esc(L('禮物 +1', 'Gift +1'))}</span><span><i class="dot" style="background:#e0a22e"></i>${esc(L('金星 +3', 'Star +3'))}</span><span><i class="dot" style="background:#2b2140"></i>${esc(L('煤炭 −2', 'Coal −2'))}</span></div><div class="timer" id="tm"></div></div>
             <div class="chips chips3" id="chips"></div>`);
           try { V3 = makeCatch3D(document.getElementById('g3d'), document.getElementById('g3dt'), ps, W, H, SY, HUES); } catch (e) { console.warn('3D 接禮物失敗', e); V3 = null; }
         }
@@ -2168,7 +2182,7 @@ function startHost() {
           if (V3) {
             st.pops.forEach(pp => { pp.t -= dt; pp.y -= 40 * dt; }); st.pops = st.pops.filter(pp => pp.t > 0);
             V3.draw(st, dt);
-            tm.textContent = L(`剩 ${Math.ceil(st.t)} 秒`, `${Math.ceil(st.t)}s left`);
+            tm.textContent = fmtT(Math.ceil(st.t));
             chipT -= dt; if (chipT <= 0) { chipT = .3; drawChips(); }
             return;
           }
@@ -2179,7 +2193,7 @@ function startHost() {
           ps.forEach(p => drawSled(g, p, st.x[p.name]));
           st.pops.forEach(pp => { pp.t -= dt; pp.y -= 40 * dt; g.globalAlpha = Math.max(pp.t, 0); g.fillStyle = pp.c; g.font = '32px Huninn, sans-serif'; g.textAlign = 'center'; g.lineWidth = 6; g.strokeStyle = '#fff'; g.strokeText(pp.txt, pp.x, pp.y); g.fillText(pp.txt, pp.x, pp.y); g.globalAlpha = 1; });
           st.pops = st.pops.filter(pp => pp.t > 0);
-          tm.textContent = `剩 ${Math.ceil(st.t)} 秒`;
+          tm.textContent = fmtT(Math.ceil(st.t));
           chipT -= dt; if (chipT <= 0) { chipT = .3; drawChips(); }
         });
         function drawItem(g, it) {
@@ -2244,7 +2258,7 @@ function startHost() {
         const head = (extra = '') => `<div class="topbar sg-top"><h2>${esc(L('不要聽聖誕老人說', 'Don’t Listen to Santa'))}</h2>${st.round ? `<span class="sg-chip">${esc(L(`第 ${st.round} 回合`, `Round ${st.round}`))}</span>` : ''}<span class="sg-chip">${esc(L(`剩 ${st.alive.length} 人`, `${st.alive.length} left`))}</span>${extra}</div>`;
         const tiles = ban => `<div class="sg-tiles">${COLOR_KEYS.map(c => `<div class="sg-tile ${ban ? (c.k === ban.k ? 'ban' : 'ok') : ''}" style="--c:${c.c}">${esc(L(c.n, c.en))}</div>`).join('')}</div>`;
         const avs = (outs = []) => `<div class="sg-avs">${ps.map(p => `<div class="${st.alive.includes(p.name) ? '' : 'out'} ${outs.includes(p.name) ? 'shake-x' : ''}">${avHTML(p, 'sm')}${esc(p.name)}</div>`).join('')}</div>`;
-        const card = inner => `<div class="sg-card hs-card" style="--tone:#d99a26"><p class="hs-kick">${esc(L('🎅 聖誕老人說', '🎅 Santa says'))}</p>${inner}</div>`;
+        const card = inner => `<div class="sg-card hs-card" style="--tone:#d99a26"><p class="hs-kick">${esc(L('聖誕老人說', 'Santa says'))}</p>${inner}</div>`;
         // 倒數時先擺好畫面（還沒出題）
         ctx.render(`${head()}<div class="center">${avs()}</div>`);
         function nextRound() {
@@ -2261,7 +2275,7 @@ function startHost() {
           st.win = Math.max(C.minWindow, C.startWindow - (st.round - 1) * C.speedUp);
           st.ans = {}; st.phase = 'ask'; st.t0 = performance.now();
           st.alive.forEach(n => ctx.send(P(n), {view: 'colors', order}));
-          st.out.flat().forEach(n => ctx.send(P(n), {view: 'msg', text: L('你出局了\n看大螢幕繼續加油！', 'You are out\nKeep watching!')}));
+          st.out.flat().forEach(n => ctx.send(P(n), {view: 'msg', text: L('你出局了\n看大螢幕', 'You are out\nWatch the screen')}));
           ctx.render(`${head(`<span class="sg-time">${esc(L(`${st.win.toFixed(1)} 秒`, `${st.win.toFixed(1)}s`))}</span>`)}
             <div class="center">${card(`<div class="sg-word pop-in" style="color:${st.ink.c}">${esc(cn(st.target))}</div>
             <div class="sg-hint">${L('看<b>字的意思</b>，不要被字的顏色騙了', 'Read the <b>word</b>, ignore the ink color')}</div>
@@ -2273,15 +2287,15 @@ function startHost() {
           st.phase = 'reveal';
           const outs = st.alive.filter(n => { const a = st.ans[n]; return !a || a.k === st.target.k; });
           let verdict;
-          if (outs.length && outs.length === st.alive.length && st.alive.length > 1) verdict = L('全員失誤！這回合不算 😆', 'Everyone missed! This round does not count 😆');
+          if (outs.length && outs.length === st.alive.length && st.alive.length > 1) verdict = L('全員失誤，這回合不算', 'Everyone missed. Round does not count');
           else {
             st.alive = st.alive.filter(n => !outs.includes(n));
             if (outs.length) st.out.push(outs);
             verdict = outs.length ? L(`${outs.map(esc).join('、')} 出局！`, `${outs.map(esc).join(', ')} out!`) : L('全員過關！', 'Everyone survives!');
           }
           st.alive.forEach(n => { if (st.ans[n]) st.rt[n] += st.ans[n].t; });
-          st.alive.forEach(n => ctx.send(P(n), {view: 'msg', text: L('過關！準備下一回合', 'Safe! Next round coming')}));
-          outs.filter(n => !st.alive.includes(n)).forEach(n => ctx.send(P(n), {view: 'msg', text: st.ans[n] ? L(`按到${st.target.n}色了 😢`, `You tapped ${st.target.en} 😢`) : L('太慢了 😢', 'Too slow 😢')}));
+          st.alive.forEach(n => ctx.send(P(n), {view: 'msg', text: L('過關，等下一回合', 'Safe. Next round soon')}));
+          outs.filter(n => !st.alive.includes(n)).forEach(n => ctx.send(P(n), {view: 'msg', text: st.ans[n] ? L(`按到${st.target.n}色，出局`, `You tapped ${st.target.en}. Out`) : L('太慢，出局', 'Too slow. Out')}));
           ctx.render(`${head()}<div class="center">${card(`<div class="sg-word" style="color:${st.ink.c}">${esc(cn(st.target))}</div>
             <div class="sg-hint">${L(`字寫的是<b style="color:${st.target.c}">${st.target.n}色</b>，所以不能按${st.target.n}`, `The word says <b style="color:${st.target.c}">${st.target.en}</b>, so no ${st.target.en}`)}</div>
             ${tiles(st.target)}<div class="sg-verdict pop-in">${verdict}</div>`)}${avs(outs)}</div>`);
@@ -2340,7 +2354,7 @@ function startHost() {
           <div class="fl num" id="fl${k}">0</div><div class="slb">${esc(L('樓', 'floor'))}</div><div class="hp" id="hp${k}"></div><div class="slb" id="hpt${k}"></div>
           </div>`;
         // 規則放在上方一排小標籤，兩邊玩家卡片才會一樣
-        const legend = `<div class="slegend"><span>${esc(L('◀ ▶ 往下跳', '◀ ▶ drop down'))}</span><span>${esc(L(`撞對手、踩他的頭 −${C.stompDamage} 血`, `Ram or stomp: −${C.stompDamage} HP`))}</span><span><i style="background:#d9a066"></i>${esc(L('餅乾板 +1 血', 'Cookie ledge +1 HP'))}</span><span><i style="background:#bfe3f2"></i>${esc(L('冰刺板 −4 血', 'Ice spikes −4 HP'))}</span><span><i style="background:#eef7fc;box-shadow:inset 0 0 0 1px #9cc"></i>${esc(L('碰到冰柱扣血', 'Icicles hurt'))}</span></div>`;
+        const legend = '<div class="slegend"></div>';   // 玩的時候不放規則，規則在開始前的卡片上
         if (THREE && world) {
           ctx.render(`<div class="topbar"><h2>${esc(L('薑餅人下樓梯', 'Gingerbread Down the Stairs'))}</h2>${legend}<div class="timer" id="tm"></div></div>
             <div class="st3">${card(side[0], 0)}<div class="sfield"><canvas id="cv3"></canvas><div class="g3d-tags" id="st3t"></div></div>${card(side[1], 1)}</div>`);
@@ -2373,7 +2387,7 @@ function startHost() {
           if (side.some(s => !s.alive) || st.t >= st.limit) { draw(); cards(); end(); return false; }
           draw();
           cardT -= dt; if (cardT <= 0) { cardT = .15; cards(); }
-          tm.textContent = `剩 ${Math.max(0, Math.ceil(st.limit - st.t))} 秒`;
+          tm.textContent = fmtT(Math.max(0, Math.ceil(st.limit - st.t)));
         });
         function step(s, dt) {
           if (!s.alive) return;
@@ -2536,7 +2550,7 @@ function startHost() {
           const S = leader(), q = LX(st.qs[st.qi % st.qs.length]), l = left(), qn = st.qi + 1;
           ps.forEach(p => {
             if (p === S) return;
-            if (!st.alive.includes(p.name)) return ctx.send(p, {view: 'msg', text: L('你出局了\n繼續看大家亂答 😆', 'You are out\nEnjoy the chaos 😆')});
+            if (!st.alive.includes(p.name)) return ctx.send(p, {view: 'msg', text: L('你出局了\n看大家亂答', 'You are out\nWatch the rest')});
             if (p.name === st.cur) return ctx.send(p, {view: 'wturn', qn, left: l, T, at: Date.now()});
             ctx.send(p, {view: 'msg', text: L(`${st.cur} 正在答題\n輪到你時說一個錯的答案`, `${st.cur} is answering\nSay a wrong answer on your turn`)});
           });
@@ -2644,18 +2658,18 @@ function startHost() {
             ? `<h1 class="big-title" style="font-size:clamp(40px,5vw,72px)">${esc(L(`第 ${st.r + 1} / ${rounds} 組`, `Round ${st.r + 1} / ${rounds}`))}</h1>
                <div class="vs">${pr.map((p, i) => `<div>${avHTML(p, 'lg')}<span style="color:${teams[i].color}">${esc(p.name)}</span></div>`).join('<em>VS</em>')}</div>
                <p class="rule">${esc(L('戴上眼罩、拿好娃娃、站進圈圈。準備好了，計分的人按「開始音樂」', 'Blindfold on, doll in hand, stand in your circle. Scorer: tap "Start music" when ready'))}</p>
-               ${audioReady() ? '' : `<button class="btn" id="unlock">${esc(L('🔊 點這裡開啟大螢幕的聲音', '🔊 Click to enable sound on this screen'))}</button>`}`
+               ${audioReady() ? '' : `<button class="btn" id="unlock">${esc(L('開啟大螢幕聲音', 'Enable sound'))}</button>`}`
             : st.phase === 'music'
             ? `<div class="eq" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div><h1 class="big-title">${esc(L('踏步！不要停', 'Keep stepping!'))}</h1>
                <div class="vs">${pr.map(p => `<div>${avHTML(p, 'md')}${esc(p.name)}</div>`).join('<em>VS</em>')}</div>`
             : `<div class="stop-word">${esc(L('停！', 'STOP!'))}</div><p class="rule">${esc(L('還在圈圈裡嗎？計分的人來判定', 'Still inside the circle? Scorer decides'))}</p>
                <div class="vs">${pr.map(p => `<div>${avHTML(p, 'lg')}${esc(p.name)}</div>`).join('<em>VS</em>')}</div>`;
-          ctx.render(`<div class="topbar"><h2>${esc(L('小精靈踏踏踏', 'Elf Stomp Stomp'))}</h2><div class="timer"></div></div>
+          ctx.render(`<div class="topbar"><h2>${esc(L('小精靈踏踏踏', 'Elf Stomp Stomp'))}</h2></div>
             <div class="center">${body}
             <div class="teams" style="margin-top:8px">${teams.map((t, i) => `<div class="team" style="--tc:${t.color};padding:12px 18px"><h3 style="font-size:20px">${esc(LX(t.name))}<span class="num">${st.marks[i].filter(Boolean).length}</span></h3><div class="marks">${Array.from({length: rounds}, (_, k) => `<i class="${st.marks[i][k] === true ? 'ok' : st.marks[i][k] === false ? 'no' : ''}">${st.marks[i][k] === true ? '✓' : st.marks[i][k] === false ? '✕' : ''}</i>`).join('')}</div></div>`).join('')}</div></div>`);
           const u = document.getElementById('unlock'); if (u) u.onclick = () => { unlockAudio(); draw(); };
           const S = leader();
-          ctx.players.forEach(p => { if (p !== S) ctx.send(p, {view: 'msg', text: pr.includes(p) ? (st.phase === 'music' ? L('踏步！不要停 🎵', 'Keep stepping! 🎵') : L('輪到你了！\n戴上眼罩、拿好娃娃', 'Your turn!\nBlindfold on, doll in hand')) : L('看大螢幕\n幫隊友加油！', 'Watch the screen\nCheer for your team!')}); });
+          ctx.players.forEach(p => { if (p !== S) ctx.send(p, {view: 'msg', text: pr.includes(p) ? (st.phase === 'music' ? L('踏步，不要停', 'Keep stepping') : L('輪到你\n戴上眼罩、拿好娃娃', 'Your turn!\nBlindfold on, doll in hand')) : L('看大螢幕\n幫隊友加油！', 'Watch the screen\nCheer for your team!')}); });
           if (S) send(S, {view: 'blindctl', phase: st.phase, last: st.r >= rounds - 1, pick: st.pick, players: pr.map((p, i) => ({name: p.name, color: teams[i].color, char: p.char, photo: p.photo, team: LX(teams[i].name)}))});
         }
         function startMusic(onPhone) {
@@ -2779,7 +2793,7 @@ function startHost() {
   function afterReady(p, isNew) {
     if (screen === 'home') return showHome();
     if (screen === 'playing' && current && current.views[p.name]) send(p, current.views[p.name]);
-    else send(p, {view: 'msg', text: isNew ? L('加入成功！\n這局進行中，下一局就輪到你', 'You are in!\nA round is on. You will join the next one') : L('看大螢幕，馬上就好～', 'Watch the screen, almost there~')});
+    else send(p, {view: 'msg', text: isNew ? L('加入了\n這局玩完就換你', 'You are in\nYou join next round') : L('看大螢幕，馬上就好～', 'Watch the screen, almost there~')});
     if (isNew) toast(L(`${p.name} 加入了，下一局開始一起玩`, `${p.name} joined and will play next round`));
   }
 
@@ -2800,7 +2814,7 @@ function startHost() {
       const dev = String(msg.dev || '').slice(0, 40);
       let p = players.get(name), isNew = false;
       if (!p) {
-        if (players.size >= CONFIG.maxPlayers) { conn.send({view: 'msg', text: '房間已經滿了 😢'}); return; }
+        if (players.size >= CONFIG.maxPlayers) { conn.send({view: 'msg', text: '房間滿了'}); return; }
         p = {name, score: 0, color: nextColor()};
         players.set(name, p); isNew = true;
       } else if (p.bot) {
@@ -2922,7 +2936,7 @@ function startHost() {
   };
   // 規則：一步一步寫；PREP = 要自己準備的道具（沒有就不顯示）
   const STEPS = {
-    reindeer: [['握緊手機，等倒數結束', 'Grip your phone and wait for the countdown'], ['用力上下搖手機，搖越快麋鹿跑越快', 'Shake hard: the faster you shake, the faster your reindeer runs'], ['先衝過終點的贏；時間到就看誰跑最遠', 'First across the line wins; at time-up the farthest wins'], ['小心別讓手機飛出去 😂', 'Don’t let your phone fly away 😂']],
+    reindeer: [['握緊手機，等倒數結束', 'Grip your phone and wait for the countdown'], ['用力上下搖手機，搖越快麋鹿跑越快', 'Shake hard: the faster you shake, the faster your reindeer runs'], ['先衝過終點的贏；時間到就看誰跑最遠', 'First across the line wins; at time-up the farthest wins']],
     catch: [['按住手機的 ◀ ▶ 左右移動雪橇', 'Hold ◀ ▶ on your phone to move your sled'], ['接到禮物 +1、金星 +3', 'Gift +1, star +3'], ['躲開煤炭，接到 −2', 'Dodge the coal: −2'], ['時間到，分數最高的贏', 'Highest score at time-up wins']],
     santa: [['聖誕老人會說一個顏色，例如「綠色」', 'Santa calls out a color, e.g. “green”'], ['看字的意思：說綠色，就不能按綠色', 'Read the word: if it says green, do NOT tap green'], ['快按其他任何一個顏色；按到被說的顏色、或來不及按就出局', 'Tap any other color fast; tap the named one or run out of time and you are out'], ['第 2 回合開始，字會用別的顏色寫來騙你，而且越來越快', 'From round 2 the word is printed in a different ink to fool you, and it speeds up']],
     stairs: [['按住手機的 ◀ ▶ 左右移動，一直往下跳', 'Hold ◀ ▶ and keep dropping down'], ['落在餅乾板 +1 血，冰刺板 −4 血，碰到天花板的冰柱也會扣血', 'Cookie ledge +1 HP, ice spikes −4 HP, the icicles on the ceiling hurt too'], ['衝過去可以把對手撞下樓梯；從上面踩到對手的頭會扣他血', 'Ram your rival off a ledge, or land on their head to hurt them'], ['掉下去或血量歸零就輸', 'Fall off or lose all HP and you lose']],
@@ -3065,7 +3079,7 @@ function startHost() {
   }
 
   /* 測試機器人：自己一個人也能看遊戲跑起來 */
-  const BOT_NAMES = ['🤖麋鹿小紅', '🤖薑餅人', '🤖雪人阿呆', '🤖小精靈', '🤖馴鹿魯夫', '🤖襪子', '🤖鈴鐺', '🤖拐杖糖', '🤖雪花', '🤖暖暖包', '🤖熱可可', '🤖松果'];
+  const BOT_NAMES = ['麋鹿小紅', '薑餅人', '雪人阿呆', '小精靈', '馴鹿魯夫', '襪子', '鈴鐺', '拐杖糖', '雪花', '暖暖包', '熱可可', '松果'];
   function addBot() {
     if (players.size >= CONFIG.maxPlayers) { toast('房間滿了'); return false; }
     const n = BOT_NAMES.find(x => !players.has(x)); if (!n) return false;
@@ -3242,7 +3256,7 @@ ${Ld ? Ld.name : 'The host'} is choosing how to play`)}));
       const tm = teams && teams.find(t => t.members.includes(p));
       send(p, {view: 'msg', text: g.kind === 'duel'
         ? (ps.includes(p) ? L(`輪到你了！\n${vsText}\n準備好 ◀ ▶`, `Your turn!\n${vsText}\nGet ready ◀ ▶`) : L(`觀戰中\n${vsText}`, `Watching\n${vsText}`))
-        : tm ? L(`下一局：${title}\n你是${LX(tm.name)}`, `Next: ${title}\nYou are on the ${LX(tm.name)}`) : L(`下一局：${title}\n看大螢幕！`, `Next: ${title}\nWatch the screen!`)});
+        : tm ? L(`下一局：${title}\n你是${LX(tm.name)}`, `Next: ${title}\nYou are on the ${LX(tm.name)}`) : L(`下一局：${title}\n看大螢幕`, `Next: ${title}\nWatch the screen`)});
     });
     let started = false;
     const kicker = esc(opt.round ? L(`第 ${opt.round[0]} / ${opt.round[1]} 場`, `Match ${opt.round[0]} of ${opt.round[1]}`) : random ? L('隨機抽中', 'Random pick') : L('下一局', 'Up next'));
@@ -3386,7 +3400,7 @@ ${Ld ? Ld.name : 'The host'} is choosing how to play`)}));
     const Ld = leader();
     ranked.forEach((p, i) => send(p, {view: 'final', rank: i + 1, score: p.score, leader: p === Ld}));
     const rows = ranked.map((p, i) => `<div class="row" style="--i:${i}"><span class="rank num">${i + 1}</span>${avHTML(p)}<span>${esc(p.name)}</span><span class="gain">${esc(L(`第 ${i + 1} 個挑禮物`, `Picks #${i + 1}`))}</span><span class="total num">${p.score}</span></div>`).join('');
-    render(`<div class="topbar"><div class="logo">${esc(L('🎁 挑禮物順序', '🎁 Gift-picking order'))}</div>${chip()}</div>
+    render(`<div class="topbar"><div class="logo">${esc(L('挑禮物順序', 'Gift-picking order'))}</div>${chip()}</div>
       <div class="center"><h1 class="big-title">${esc(L(`${ranked[0].name} 先挑！`, `${ranked[0].name} picks first!`))}</h1><div class="board">${rows}</div>
       <div style="display:flex;gap:12px;flex-wrap:wrap;justify-content:center"><button class="btn ghost" id="home">${esc(L('回首頁（保留分數）', 'Home (keep scores)'))}</button><button class="btn ghost" id="reset">${esc(L('全部重來', 'Start over'))}</button></div></div>`);
     document.getElementById('home').onclick = goHome;
@@ -3454,8 +3468,8 @@ function startController(code) {
     const m = document.querySelector('.mirror'); if (m) m.remove();
   }
   const mirrorPanel = (team, color) => `${team ? `<p class="msg" style="color:${color}">${esc(team)}</p>` : ''}
-    <p style="margin:0">${esc(L('背對寶特瓶，打開後視鏡看後面，把筷子放進瓶子裡！', 'Back to the bottle: open the mirror and drop the chopstick in!'))}</p>
-    <button class="btn wide" id="openMirror" style="font-size:22px;min-height:72px">${esc(L('📷 打開後視鏡', '📷 Open mirror'))}</button>`;
+    <p style="margin:0">${esc(L('背對瓶子，用後視鏡看著投筷子', 'Back to the bottle, use the mirror to aim'))}</p>
+    <button class="btn wide" id="openMirror" style="font-size:22px;min-height:72px">${esc(L('打開後視鏡', 'Open mirror'))}</button>`;
   function bindMirror(st) {
     const b = st.querySelector('#openMirror'); if (!b) return;
     b.onclick = async () => {
@@ -3676,7 +3690,7 @@ function startController(code) {
       // 手指停住不動時也持續送，避免封包掉了角色停不下來或走不動
       const keep = setInterval(() => { if (!document.body.contains(base)) return clearInterval(keep); if (id != null) { sent = ''; push(true); } }, 400);
       if (m.lead) {
-        st.querySelector('#wkGo').onclick = () => { const g = walkEl.m.games.find(x => x.id === walkEl.m.sel); if (g && g.ready) { sendC({t: 'menu', id: g.id}); shell(`<p class="msg">${esc(L('開始囉！看大螢幕', 'Here we go! Watch the screen'))}</p>`); } };
+        st.querySelector('#wkGo').onclick = () => { const g = walkEl.m.games.find(x => x.id === walkEl.m.sel); if (g && g.ready) { sendC({t: 'menu', id: g.id}); shell(`<p class="msg">${esc(L('看大螢幕', 'Watch the screen'))}</p>`); } };
         const hd = $app.querySelector('.pad header'), mb = document.createElement('button'); mb.className = 'wk-mbtn'; mb.id = 'wkMenu';
         hd.appendChild(mb);
         mb.onclick = () => openSheet();
@@ -3750,11 +3764,11 @@ function startController(code) {
       case 'hello':
         me = {name: m.name, color: m.color, char: m.char, photo: okPhoto(m.photo) ? m.photo : ''}; if (m.lang) setLang(m.lang);
         locked = !!m.locked; picking = !locked; changing = false;
-        if (locked) { myChar = m.char || ''; myPhoto = me.photo; store.set('xmas3d-char', myChar); store.set('xmas3d-photo', myPhoto); shell(`<p class="msg">${esc(L('選好了！\n看大螢幕', 'All set!\nWatch the big screen'))}</p>`); }
+        if (locked) { myChar = m.char || ''; myPhoto = me.photo; store.set('xmas3d-char', myChar); store.set('xmas3d-photo', myPhoto); shell(`<p class="msg">${esc(L('選好了\n看大螢幕', 'All set\nWatch the big screen'))}</p>`); }
         return;
       case 'pick': if (m.change) { picking = true; changing = true; } if (picking) showPicker(m); return;
       case 'lang': setLang(m.lang); return;
-      case 'play': playJingle(+m.dur || 15); shell(`<p class="msg">${esc(L('音樂播放中 🎵\n停了就判定', 'Music playing 🎵\nJudge when it stops'))}</p>`); return;
+      case 'play': playJingle(+m.dur || 15); shell(`<p class="msg">${esc(L('音樂播放中\n停了就判定', 'Music playing\nJudge when it stops'))}</p>`); return;
       case 'startbtn': {
         const st = shell(`<div class="pv" style="--tone:${m.tone || 'var(--ink)'}"><div class="hs-card"><p class="hs-kick">${esc(m.kick || L('下一局', 'Up next'))}</p><h1 class="hs-title">${esc(m.title)}</h1>
           ${m.prep && m.prep.length ? `<p class="hs-sec">${esc(L('需要準備', 'Bring these'))}</p><div class="hs-prep"><b><i>${esc(L('道具', 'Props'))}</i>${esc(L('開始前先準備好', 'Set up before you start'))}</b><ul>${m.prep.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>` : ''}
@@ -3836,7 +3850,7 @@ function startController(code) {
           const n = document.getElementById('wtN'); if (!n) return clearInterval(window.__wtT);
           const l = Math.max(0, L0 - (Date.now() - t0) / 1000);
           n.textContent = Math.ceil(l); document.getElementById('wtR').style.setProperty('--p', (l / m.T * 100).toFixed(1) + '%');
-          if (l <= 0) { document.getElementById('wtS').textContent = L('時間到！等主控判定', 'Time is up! Waiting for the host'); clearInterval(window.__wtT); }
+          if (l <= 0) { document.getElementById('wtS').textContent = L('時間到，等主控判定', 'Time is up. Host decides'); clearInterval(window.__wtT); }
         }, 100);
         return;
       }
@@ -3862,10 +3876,10 @@ function startController(code) {
         const st = shell(m.phase === 'ready'
           ? `<h2 style="font-size:24px">${esc(L('準備好了嗎？', 'Ready?'))}</h2>
              ${m.players.map(p => `<p style="margin:0">${avHTML(p, 'sm')} ${esc(p.name)} <span class="muted">${esc(p.team)}</span></p>`).join('')}
-             <button class="btn wide" data-a="music" style="font-size:24px;min-height:72px">${esc(L('🎵 開始音樂', '🎵 Start music'))}</button>
+             <button class="btn wide" data-a="music" style="font-size:24px;min-height:72px">${esc(L('開始音樂', 'Start music'))}</button>
              <p class="muted" style="margin:0">${esc(L('音樂會隨機在 12～28 秒之間停', 'The music stops at a random time'))}</p>`
           : m.phase === 'music'
-          ? `<p class="msg">${esc(L('音樂播放中 🎵\n停了就判定', 'Music playing 🎵\nJudge when it stops'))}</p>`
+          ? `<p class="msg">${esc(L('音樂播放中\n停了就判定', 'Music playing\nJudge when it stops'))}</p>`
           : `<h2 style="font-size:24px">${esc(L('還在圈圈裡嗎？', 'Still inside the circle?'))}</h2>
              <div class="judge">${m.players.map((p, i) => `<div style="--tc:${p.color}">${avHTML(p, 'sm')}<span>${esc(p.name)}</span>
                <button class="y ${m.pick[i] === true ? 'sel' : ''}" data-i="${i}" data-ok="1">${esc(L('✓ 成功', '✓ In'))}</button><button class="n ${m.pick[i] === false ? 'sel' : ''}" data-i="${i}" data-ok="0">${esc(L('✕ 出局', '✕ Out'))}</button></div>`).join('')}</div>
@@ -3920,13 +3934,13 @@ function startController(code) {
           ${sg ? `<div class="gobar" style="--tone:${sg.tone}"><span>${esc(sg.title)}</span><button data-go="${esc(sg.id)}">${esc(L('開始', 'Start'))}</button></div>` : ''}</div>`);
         st.querySelector('[data-manage]').onclick = () => sendC({t: 'manage-open'});
         st.querySelectorAll('[data-id]').forEach(b => b.onclick = () => sendC({t: 'focus', id: b.dataset.id}));
-        st.querySelectorAll('[data-go]').forEach(b => b.onclick = () => { sendC({t: 'menu', id: b.dataset.go}); shell(`<p class="msg">${esc(L('開始囉！看大螢幕', 'Here we go! Watch the screen'))}</p>`); });
+        st.querySelectorAll('[data-go]').forEach(b => b.onclick = () => { sendC({t: 'menu', id: b.dataset.go}); shell(`<p class="msg">${esc(L('看大螢幕', 'Watch the screen'))}</p>`); });
         st.querySelector('[data-rand]').onclick = () => sendC({t: 'menu', id: 'random'});
         st.querySelectorAll('[data-nav]').forEach(b => b.onclick = () => sendC({t: 'nav', to: b.dataset.nav}));
         return;
       }
       case 'tap': {
-        shell(`<button class="tap" id="tap">${esc(m.label || '按！')}</button>`);
+        shell(`<button class="tap" id="tap">${esc(m.label || '按')}</button>`);
         document.getElementById('tap').addEventListener('pointerdown', e => { e.preventDefault(); sendC({t: 'tap'}); if (navigator.vibrate) navigator.vibrate(8); });
         return;
       }
@@ -3934,31 +3948,36 @@ function startController(code) {
         let n = 0;
         const tapMode = why => {
           onShake = null;
-          const st = shell(`<p class="muted" style="margin:0">${esc(why)}</p><button class="tap" id="tap">${esc(L('狂點！', 'Tap!'))}</button>`);
-          document.getElementById('tap').addEventListener('pointerdown', e => { e.preventDefault(); sendC({t: 'tap'}); if (navigator.vibrate) navigator.vibrate(8); });
+          const goal = m.goal || 100; let k = 0;
+          const st = shell(`<div class="pv" style="--tone:#c8423b;justify-content:center"><div class="hs-card shk"><p class="hs-kick">${esc(L('麋鹿狂奔', 'Reindeer Dash'))}</p>
+            <div class="tap2w"><button class="tap2" id="tap" aria-label="${esc(L('點', 'Tap'))}">${esc(L('點', 'TAP'))}</button></div><p class="shk-t">${esc(L('一直點', 'Keep tapping'))}</p>
+            <div class="shk-bar"><i id="shB"></i></div><p class="shk-n"><b class="num" id="cnt">0</b> / ${goal}</p><p class="shk-why">${esc(why)}</p></div></div>`);
+          st.style.justifyContent = 'center';
+          const cnt = document.getElementById('cnt'), bar = document.getElementById('shB');
+          document.getElementById('tap').addEventListener('pointerdown', e => { e.preventDefault(); k++; cnt.textContent = Math.min(k, goal); bar.style.width = Math.min(100, k / goal * 100) + '%'; sendC({t: 'tap'}); try { navigator.vibrate?.(8); } catch {} });
         };
         const shakeMode = () => {
           const goal = m.goal || 100;
           const st = shell(`<div class="pv" style="--tone:#c8423b;justify-content:center"><div class="hs-card shk"><p class="hs-kick">${esc(L('麋鹿狂奔', 'Reindeer Dash'))}</p>
-            <div class="shaker2" id="sh">${SHAKE_SVG}</div><p class="shk-t">${esc(L('用力搖手機！', 'Shake your phone!'))}</p>
+            <div class="shaker2" id="sh">${SHAKE_SVG}</div><p class="shk-t">${esc(L('用力搖', 'Shake hard'))}</p>
             <div class="shk-bar"><i id="shB"></i></div><p class="shk-n"><b class="num" id="cnt">0</b> / ${goal} ${esc(L('下', ''))}<span id="shL">${esc(L(`・離終點還有 ${goal} 下`, ` · ${goal} to go`))}</span></p></div></div>`);
           st.style.justifyContent = 'center';
           const sh = document.getElementById('sh'), cnt = document.getElementById('cnt'), bar = document.getElementById('shB'), lf = document.getElementById('shL');
           onShake = () => {
             n++; cnt.textContent = Math.min(n, goal); bar.style.width = Math.min(100, n / goal * 100) + '%';
-            lf.textContent = n >= goal ? L('・抵達終點！', ' · Finished!') : L(`・離終點還有 ${goal - n} 下`, ` · ${goal - n} to go`);
+            lf.textContent = n >= goal ? L('・到終點了', ' · Finished') : L(`・離終點還有 ${goal - n} 下`, ` · ${goal - n} to go`);
             sendC({t: 'tap'});
             sh.classList.remove('hit'); void sh.offsetWidth; sh.classList.add('hit');
             if (navigator.vibrate) navigator.vibrate(10);
           };
           // 1.5 秒都沒收到感應器資料（例如電腦測試），就改成點按模式
-          setTimeout(() => { if (!motionSeen && onShake) tapMode(L('這台裝置偵測不到搖晃，改用狂點', 'No motion sensor here, tap instead')); }, 1500);
+          setTimeout(() => { if (!motionSeen && onShake) tapMode(L('這台手機不能搖，改用點的', 'No motion sensor, tap instead')); }, 1500);
         };
         if (motionState === 'ok') shakeMode();
         else if (motionState === 'ask') {
           const st = shell(`<p class="msg">${esc(L('要先允許「動作感應」\n才能用搖的', 'Allow motion access\nto shake'))}</p><button class="btn wide" id="perm" style="font-size:22px">${esc(L('允許並開始', 'Allow and start'))}</button>`);
-          document.getElementById('perm').onclick = async () => (await askMotion()) === 'ok' ? shakeMode() : tapMode(L('沒有開啟動作感應，改用狂點', 'Motion access is off, tap instead'));
-        } else tapMode(motionState === 'denied' ? L('沒有開啟動作感應，改用狂點', 'Motion access is off, tap instead') : L('這台裝置偵測不到搖晃，改用狂點', 'No motion sensor here, tap instead'));
+          document.getElementById('perm').onclick = async () => (await askMotion()) === 'ok' ? shakeMode() : tapMode(L('動作感應沒開，改用點的', 'Motion access off, tap instead'));
+        } else tapMode(motionState === 'denied' ? L('動作感應沒開，改用點的', 'Motion access off, tap instead') : L('這台手機不能搖，改用點的', 'No motion sensor, tap instead'));
         return;
       }
       case 'lr': {
@@ -3966,8 +3985,9 @@ function startController(code) {
             <div class="hs-card lr-me">${avHTML(me || {}, 'sm')}<div><span>${esc(me ? me.name : '')}</span><small id="lrRk">${esc(L('你的雪橇', 'Your sled'))}<i></i></small></div><b class="num" id="lrSc">0</b></div>
             <div class="lr-chips"><span><i class="g"></i>${esc(L('禮物 +1', 'Gift +1'))}</span><span><i class="s"></i>${esc(L('金星 +3', 'Star +3'))}</span><span><i class="c"></i>${esc(L('煤炭 −2', 'Coal −2'))}</span></div>
             <div class="lr lr2"><button data-d="-1" aria-label="${esc(L('往左', 'Left'))}"><i>◀</i>${esc(L('按住往左', 'Hold for left'))}</button><button data-d="1" aria-label="${esc(L('往右', 'Right'))}"><i>▶</i>${esc(L('按住往右', 'Hold for right'))}</button></div></div>`
-          : `<div class="lr"><button data-d="-1" aria-label="左">◀</button><button data-d="1" aria-label="右">▶</button></div>`);
-        if (m.card) st.style.justifyContent = 'stretch';
+          : `<div class="pv lr2w" style="--tone:${me && me.color || 'var(--green)'}"><div class="hs-card lr-me">${avHTML(me || {}, 'sm')}<div><span>${esc(me ? me.name : '')}</span><small>${esc(L('按住移動', 'Hold to move'))}<i></i></small></div></div>
+            <div class="lr lr2"><button data-d="-1" aria-label="${esc(L('往左', 'Left'))}"><i>◀</i>${esc(L('左', 'Left'))}</button><button data-d="1" aria-label="${esc(L('往右', 'Right'))}"><i>▶</i>${esc(L('右', 'Right'))}</button></div></div>`);
+        st.style.justifyContent = 'stretch';
         let held = 0;
         st.querySelectorAll('[data-d]').forEach(b => {
           const d = +b.dataset.d;
@@ -3979,7 +3999,7 @@ function startController(code) {
       }
       case 'colors': {
         const keys = Array.isArray(m.order) && m.order.length === 4 ? m.order.map(k => COLOR_KEYS.find(c => c.k === k)).filter(Boolean) : COLOR_KEYS;
-        const st = shell(`<p class="muted" style="margin:0">${esc(L('按「被說的顏色」以外的顏色！', 'Tap any color EXCEPT the one Santa says!'))}</p><div class="colors">${keys.map(c => `<button data-k="${c.k}" style="background:${c.c}">${esc(L(c.n, c.en))}</button>`).join('')}</div>`);
+        const st = shell(`<p class="muted" style="margin:0">${esc(L('按別的顏色', 'Tap a different color'))}</p><div class="colors">${keys.map(c => `<button data-k="${c.k}" style="background:${c.c}">${esc(L(c.n, c.en))}</button>`).join('')}</div>`);
         st.querySelectorAll('[data-k]').forEach(b => b.addEventListener('pointerdown', e => { e.preventDefault(); sendC({t: 'color', k: b.dataset.k}); if (navigator.vibrate) navigator.vibrate(15); }));
         return;
       }
@@ -3993,7 +4013,7 @@ function startController(code) {
         return;
       }
       case 'final': {
-        const st = shell(`<div class="medal">${esc(L(`第 ${m.rank} 名`, `#${m.rank}`))}</div><p class="msg">${esc(L(`你是第 ${m.rank} 個挑禮物的人 🎁`, `You pick gift #${m.rank} 🎁`))}</p><p class="muted">${esc(L(`總分 ${m.score}`, `Total ${m.score}`))}</p>
+        const st = shell(`<div class="medal">${esc(L(`第 ${m.rank} 名`, `#${m.rank}`))}</div><p class="msg">${esc(L(`你第 ${m.rank} 個挑禮物`, `You pick gift #${m.rank}`))}</p><p class="muted">${esc(L(`總分 ${m.score}`, `Total ${m.score}`))}</p>
           ${m.leader ? `<button class="btn wide" data-nav="home">${esc(L('回首頁（保留分數）', 'Home (keep scores)'))}</button><button class="btn ghost wide" data-nav="reset">${esc(L('全部重來', 'Start over'))}</button>` : ''}`);
         st.querySelectorAll('[data-nav]').forEach(b => b.onclick = () => sendC({t: 'nav', to: b.dataset.nav}));
         return;
