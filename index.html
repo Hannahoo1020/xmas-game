@@ -346,6 +346,25 @@ body[data-screen=home].w3d .host,body[data-screen=intro].w3d .host,body[data-scr
 .menu .gobar{position:sticky;bottom:8px;display:flex;flex-direction:column;gap:6px;background:var(--tone);color:#fff;border-radius:22px;padding:14px;box-shadow:var(--shadow)}
 .menu .gobar button{background:#fff;color:var(--tone);border-left:0;justify-content:center;font-size:22px;min-height:60px;animation:none}
 .medal{font-size:68px;color:var(--red);line-height:1;animation:popIn .6s cubic-bezier(.3,1.6,.5,1) both}
+.shk{text-align:center;align-items:center}
+.shaker2{width:min(56vw,220px);aspect-ratio:1;margin:6px auto 0}.shaker2 svg{width:100%;height:100%}
+.shaker2.hit{animation:jolt .14s ease-out}
+.shk-t{font-size:30px;margin:0}
+.shk-bar{width:100%;height:10px;border-radius:5px;background:#e7dfe9;overflow:hidden;margin-top:16px}.shk-bar i{display:block;height:100%;width:0;background:var(--tone);transition:width .15s}
+.shk-n{margin:8px 0 0;color:var(--hs-ink2,#6b6180);font-size:15px}.shk-n b{font-weight:400;color:var(--ink)}
+.lr2w{gap:12px}
+.lr-me{flex-direction:row!important;align-items:center;gap:12px;padding:14px 18px!important}
+.lr-me .av.sm{width:46px;height:46px;box-shadow:none}.lr-me span{font-size:17px}
+.lr-me small{display:flex;align-items:center;gap:6px;color:var(--hs-ink2,#6b6180);font-size:13px}.lr-me small i{width:10px;height:10px;border-radius:50%;background:var(--tone)}
+.lr-me b{font-weight:400;font-size:32px;margin-left:auto}
+.lr-chips{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.lr-chips span{background:rgba(255,255,255,.9);border-radius:999px;padding:5px 12px;font-size:13px;display:inline-flex;gap:6px;align-items:center;color:var(--ink)}
+.lr-chips i{width:10px;height:10px;border-radius:3px}.lr-chips i.g{background:#c4242c}.lr-chips i.s{background:#f0a92b;border-radius:50%}.lr-chips i.c{background:#2b2140;border-radius:50%}
+.lr.lr2{max-height:none}
+.lr.lr2 button{background:#fff;color:var(--hs-ink2,#6b6180);font-size:16px;box-shadow:0 10px 0 rgba(43,33,64,.1),0 14px 36px rgba(43,33,64,.14);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px}
+.lr.lr2 button i{width:88px;height:88px;border-radius:50%;background:var(--tone);display:grid;place-items:center;color:#fff;font-style:normal;font-size:34px}
+.lr.lr2 button.on{background:var(--tone);color:#fff;transform:translateY(6px);box-shadow:0 4px 0 rgba(43,33,64,.12)}
+.lr.lr2 button.on i{background:#fff;color:var(--tone)}
 .shaker{width:min(60vw,240px);aspect-ratio:1;border-radius:50%;background:var(--red);box-shadow:var(--shadow);display:grid;place-items:center;color:#fff;animation:pulse 1.2s ease-out infinite}
 .shaker svg{width:70%;height:70%}
 .shaker.hit{animation:jolt .14s ease-out}
@@ -1817,6 +1836,15 @@ function islandSound(id) {
   (S[id] || S.catch)();
 }
 /* 賽車式起跑嗶聲：倒數每秒一聲低音，開始時一聲高音（程式合成） */
+/* 搖手機插圖：紅色手機、金色晃動線 */
+const SHAKE_SVG = `<svg viewBox="0 0 220 220" aria-hidden="true">
+  <g fill="none" stroke="#f0a92b" stroke-width="7" stroke-linecap="round"><path d="M168 38 Q186 56 180 82"/><path d="M182 22 Q210 50 200 92"/><path d="M42 150 Q30 172 46 192"/><path d="M26 140 Q8 176 32 206"/></g>
+  <g transform="rotate(-14 114 106)">
+    <rect x="72" y="32" width="84" height="148" rx="16" fill="#c8302c"/><rect x="82" y="50" width="64" height="104" rx="6" fill="#fff"/>
+    <rect x="100" y="40" width="28" height="5" rx="2.5" fill="#fff" opacity=".8"/><circle cx="114" cy="166" r="6" fill="#fff"/>
+    <g transform="translate(96 72)"><circle cx="18" cy="34" r="16" fill="#9a6a45"/><circle cx="18" cy="38" r="4.5" fill="#e23b3b"/><circle cx="12" cy="30" r="2" fill="#241a2e"/><circle cx="24" cy="30" r="2" fill="#241a2e"/>
+    <path d="M8 20 L2 6 M8 20 L12 8 M28 20 L34 6 M28 20 L24 8" stroke="#ecd7ac" stroke-width="3" stroke-linecap="round"/></g>
+  </g></svg>`;
 function countBeep(go) {
   const a = audioCtx(); if (!a || a.state !== 'running') return;
   const t = a.currentTime + .01, f = go ? 1175 : 587, len = go ? .7 : .28;
@@ -2018,7 +2046,7 @@ function startHost() {
         const W = 1000, H = 560, SY = 470, SW = 90, ps = ctx.players;
         const st = {t: CONFIG.catchGifts.timeLimit, items: [], score: {}, x: {}, dir: {}, spawn: 0, over: false, pops: []};
         ps.forEach((p, i) => { st.score[p.name] = 0; st.x[p.name] = (i + .5) * W / ps.length; st.dir[p.name] = 0; });
-        ctx.sendPlayers({view: 'lr'});
+        ps.forEach(p => ctx.send(p, {view: 'lr', card: true, color: p.color}));
         const HUES = ['#c4242c','#3d74c4','#f0a92b','#ef7fa8','#1f8a5b','#7656ad'];
         // 有 3D 就整個用 3D 畫，沒有就用原本的平面畫布
         let V3 = null, g = null, SPR = null, BG = null;
@@ -2036,9 +2064,12 @@ function startHost() {
         }
         const tm = document.getElementById('tm'), chips = document.getElementById('chips');
         let chipT = 0;
+        const lastSent = {};
         const drawChips = () => {
-          chips.innerHTML = [...ps].sort((a, b) => st.score[b.name] - st.score[a.name])
-            .map(p => `<div class="chip">${avHTML(p, 'sm')}${esc(p.name)} <b>${st.score[p.name]}</b></div>`).join('');
+          const rk = [...ps].sort((a, b) => st.score[b.name] - st.score[a.name]);
+          chips.innerHTML = rk.map(p => `<div class="chip">${avHTML(p, 'sm')}${esc(p.name)} <b>${st.score[p.name]}</b></div>`).join('');
+          // 手機上的分數和名次（只在有變的時候送）
+          if (!gameHold) rk.forEach((p, i) => { const k = st.score[p.name] + '|' + i; if (lastSent[p.name] !== k) { lastSent[p.name] = k; send(p, {view: 'lrscore', score: st.score[p.name], rank: i + 1}); } });
         };
         drawChips();
         const stopLoop = loop(dt => {
@@ -3618,6 +3649,11 @@ function startController(code) {
     if (!m || typeof m !== 'object') return;
     // 還在選角色：其他畫面先不切過去
     if (picking && !['pick', 'hello', 'lang', 'kicked', 'retry'].includes(m.view)) return;
+    if (m.view === 'lrscore') {   // 接接禮物：只更新分數，不重畫按鈕
+      const sc = document.getElementById('lrSc'), rk = document.getElementById('lrRk');
+      if (sc) sc.textContent = m.score; if (rk) rk.innerHTML = `${esc(L(`你的雪橇・第 ${m.rank} 名`, `Your sled · #${m.rank}`))}<i></i>`;
+      return;
+    }
     if (m.view === 'mirror' && mirrorStream) return;   // 後視鏡開著就不要打斷
     if (m.view !== 'mirror' && m.view !== 'teamscore' && m.view !== 'lang') closeMirror();
     if (m.view !== 'walk' && m.view !== 'lang') walkEl = null;
@@ -3814,11 +3850,16 @@ function startController(code) {
           document.getElementById('tap').addEventListener('pointerdown', e => { e.preventDefault(); sendC({t: 'tap'}); if (navigator.vibrate) navigator.vibrate(8); });
         };
         const shakeMode = () => {
-          shell(`<div class="shaker" id="sh"><svg class="deer"><use href="#deer"/></svg></div>
-            <p class="msg">${esc(L('用力搖手機！', 'Shake your phone!'))}</p><p class="muted" style="margin:0"><b id="cnt">0</b> ${esc(L('下', 'shakes'))}</p>`);
-          const sh = document.getElementById('sh'), cnt = document.getElementById('cnt');
+          const goal = m.goal || 100;
+          const st = shell(`<div class="pv" style="--tone:#c8423b;justify-content:center"><div class="hs-card shk"><p class="hs-kick">${esc(L('麋鹿狂奔', 'Reindeer Dash'))}</p>
+            <div class="shaker2" id="sh">${SHAKE_SVG}</div><p class="shk-t">${esc(L('用力搖手機！', 'Shake your phone!'))}</p>
+            <div class="shk-bar"><i id="shB"></i></div><p class="shk-n"><b class="num" id="cnt">0</b> / ${goal} ${esc(L('下', ''))}<span id="shL">${esc(L(`・離終點還有 ${goal} 下`, ` · ${goal} to go`))}</span></p></div></div>`);
+          st.style.justifyContent = 'center';
+          const sh = document.getElementById('sh'), cnt = document.getElementById('cnt'), bar = document.getElementById('shB'), lf = document.getElementById('shL');
           onShake = () => {
-            n++; cnt.textContent = n; sendC({t: 'tap'});
+            n++; cnt.textContent = Math.min(n, goal); bar.style.width = Math.min(100, n / goal * 100) + '%';
+            lf.textContent = n >= goal ? L('・抵達終點！', ' · Finished!') : L(`・離終點還有 ${goal - n} 下`, ` · ${goal - n} to go`);
+            sendC({t: 'tap'});
             sh.classList.remove('hit'); void sh.offsetWidth; sh.classList.add('hit');
             if (navigator.vibrate) navigator.vibrate(10);
           };
@@ -3833,7 +3874,12 @@ function startController(code) {
         return;
       }
       case 'lr': {
-        const st = shell(`<div class="lr"><button data-d="-1" aria-label="左">◀</button><button data-d="1" aria-label="右">▶</button></div>`);
+        const st = shell(m.card ? `<div class="pv lr2w" style="--tone:${m.color || 'var(--green)'}">
+            <div class="hs-card lr-me">${avHTML(me || {}, 'sm')}<div><span>${esc(me ? me.name : '')}</span><small id="lrRk">${esc(L('你的雪橇', 'Your sled'))}<i></i></small></div><b class="num" id="lrSc">0</b></div>
+            <div class="lr-chips"><span><i class="g"></i>${esc(L('禮物 +1', 'Gift +1'))}</span><span><i class="s"></i>${esc(L('金星 +3', 'Star +3'))}</span><span><i class="c"></i>${esc(L('煤炭 −2', 'Coal −2'))}</span></div>
+            <div class="lr lr2"><button data-d="-1" aria-label="${esc(L('往左', 'Left'))}"><i>◀</i>${esc(L('按住往左', 'Hold for left'))}</button><button data-d="1" aria-label="${esc(L('往右', 'Right'))}"><i>▶</i>${esc(L('按住往右', 'Hold for right'))}</button></div></div>`
+          : `<div class="lr"><button data-d="-1" aria-label="左">◀</button><button data-d="1" aria-label="右">▶</button></div>`);
+        if (m.card) st.style.justifyContent = 'stretch';
         let held = 0;
         st.querySelectorAll('[data-d]').forEach(b => {
           const d = +b.dataset.d;
