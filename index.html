@@ -913,7 +913,7 @@ const MODEL = {
     add(can, cyl(.07, .085, .025, 14), '#c9c9cf', 0, .14, 0);
     add(can, cyl(.088, .088, .02, 14), '#c9c9cf', 0, -.13, 0);
   },
-  // 白貓：瞇瞇眼
+  // 白貓：瞇瞇眼（跟歐醬一樣）
   wcat(g, o) {
     const f = '#f7f5f0', in_ = '#f3b6c0';
     const b = add(g, ball(.32, 2), f, 0, .32, -.02); b.scale.set(1.1, 1, 1);
@@ -923,7 +923,7 @@ const MODEL = {
       add(g, cone(.08, .15, 4), f, s * .17, 1.0, .04).rotation.z = -s * .2;
       add(g, cone(.045, .09, 4), in_, s * .17, .99, .07).rotation.z = -s * .2;
       // 瞇瞇眼：彎彎的細線
-      add(g, new THREE.TorusGeometry(.04, .012, 6, 12, Math.PI), '#241a2e', s * .1, .79, .275);
+      add(g, box(.05, .03, .03), '#241a2e', s * .1, .82, .27);
       add(g, ball(.08, 1), f, s * .12, .05, .2);
       add(g, box(.12, .015, .015), '#c9c4bc', s * .2, .72, .26).rotation.z = s * .15;
     }
