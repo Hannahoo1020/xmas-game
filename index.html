@@ -389,6 +389,10 @@ body[data-screen=home].w3d .host,body[data-screen=intro].w3d .host,body[data-scr
 .cth img,.cth .av{width:52px;height:52px;border-radius:50%;box-shadow:none}
 .cth[aria-pressed=true]{background:var(--ink);color:#fff}
 .cth.gone{opacity:.4}
+.hat-tg{display:flex;align-items:center;gap:10px;align-self:flex-start;border:0;background:var(--paper-2);border-radius:999px;padding:6px 14px 6px 6px;font:inherit;font-size:15px;color:var(--ink);min-height:0;cursor:pointer}
+.hat-tg .sw{width:40px;height:24px;border-radius:12px;background:#d8d0dc;position:relative;transition:background .2s}
+.hat-tg .sw i{position:absolute;left:3px;top:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:transform .25s cubic-bezier(.22,1.35,.36,1);box-shadow:0 1px 3px rgba(0,0,0,.2)}
+.hat-tg[aria-checked=true] .sw{background:#c8302c}.hat-tg[aria-checked=true] .sw i{transform:translateX(16px)}
 .cth.gone::after{content:"";position:absolute;left:12px;right:12px;top:30px;height:3px;background:var(--red);transform:rotate(-30deg);border-radius:2px}
 .upl{display:flex;justify-content:center}
 .upl label{font-size:15px;color:var(--ink-2);text-decoration:underline;cursor:pointer;padding:8px;min-height:44px;display:inline-flex;align-items:center}
@@ -2629,7 +2633,7 @@ function startHost() {
     if (screen === 'home') showHome();
   }, 3000);
 
-  const takenBy = (id, except) => list().find(q => q.char === id && q.name !== except);
+  const takenBy = (id, except) => list().find(q => q.char && baseOf(q.char) === baseOf(id) && q.name !== except);
   const hello = p => send(p, {view: 'hello', name: p.name, color: p.color, char: p.char, photo: p.photo, locked: !!p.locked, lang: LANG});
   const sendPick = (p, err) => send(p, {view: 'pick', change: !!p.changing, err: err || '', taken: Object.fromEntries(list().filter(q => q.char && q !== p).map(q => [q.char, q.name]))});
   const broadcastPick = () => list().filter(q => (!q.locked || q.changing) && !q.bot).forEach(q => sendPick(q));
@@ -2915,7 +2919,7 @@ function startHost() {
   }
 
   /* 測試機器人：自己一個人也能看遊戲跑起來 */
-  const BOT_NAMES = ['🤖麋鹿小紅', '🤖薑餅人', '🤖雪人阿呆', '🤖小精靈', '🤖馴鹿魯夫', '🤖襪子', '🤖鈴鐺', '🤖拐杖糖'];
+  const BOT_NAMES = ['🤖麋鹿小紅', '🤖薑餅人', '🤖雪人阿呆', '🤖小精靈', '🤖馴鹿魯夫', '🤖襪子', '🤖鈴鐺', '🤖拐杖糖', '🤖雪花', '🤖暖暖包', '🤖熱可可', '🤖松果'];
   function addBot() {
     if (players.size >= CONFIG.maxPlayers) { toast('房間滿了'); return false; }
     const n = BOT_NAMES.find(x => !players.has(x)); if (!n) return false;
@@ -3357,16 +3361,25 @@ function startController(code) {
     return studio;
   };
   load3D().then(T => { if (!T || !ensureStudio()) return; if (picking) showPicker(); else if (me) { const h = document.querySelector('.pad header .av'); if (h) h.outerHTML = avHTML(me, 'sm'); } });
-  const free = i => i >= 0 && !takenMap[CHARS[i].id];
+  // 被選走的角色（不管戴不戴帽子都算同一個）
+  const takenB = () => Object.fromEntries(Object.entries(takenMap).map(([id, n]) => [baseOf(id), n]));
+  const free = i => i >= 0 && !!CHARS[i] && !takenB()[CHARS[i].base];
+  const idxOf = (base, hat) => CHARS.findIndex(c => c.base === base && c.hat === hat);
   function showPicker(m) {
     if (m) { takenMap = m.taken || {}; sent = false; }
-    if (!free(pi)) { const want = CHARS.findIndex(c => c.id === myChar); pi = free(want) ? want : CHARS.findIndex((c, i) => free(i)); }
+    if (!free(pi)) {
+      const want = CHARS.findIndex(c => c.id === myChar);
+      if (free(want)) pi = want;
+      else { const b = CHAR_BASE.find(c => !takenB()[c.id]); pi = b ? idxOf(b.id, !!b.hatDefault) : -1; }
+    }
+    const hatOn = pi >= 0 && CHARS[pi].hat, TB = takenB();
     const st = shell(`<div class="pick-card">
       <div class="pstage" id="ps">${studio ? '' : '<span class="ph" id="ph"></span>'}<button class="arrow l" id="pPrev" aria-label="${esc(L('上一個', 'Previous'))}">‹</button><button class="arrow r" id="pNext" aria-label="${esc(L('下一個', 'Next'))}">›</button></div>
       <div class="pick-body"><h2>${esc(L('選你的角色', 'Pick your character'))}</h2>
         <p class="muted">${esc(changing ? L('灰色的是別人已經選走的角色。', 'Grey ones are taken by other players.') : L('每個角色只能一個人用，之後在首頁也可以換。', 'One player per character. You can change it later on the home screen.'))}</p>
         ${m && m.err ? `<p class="muted" style="color:var(--red)">${esc(m.err)}</p>` : ''}
-        <div class="cgrid">${CHARS.map((c, i) => `<button class="cth ${free(i) ? '' : 'gone'}" data-i="${i}" aria-pressed="${i === pi}" ${free(i) ? '' : 'disabled'}>${avHTML({char: c.id}, 'sm')}<span>${esc(free(i) ? L(c.zh, c.en) : takenMap[c.id])}</span></button>`).join('')}</div>
+        <button class="hat-tg" id="pHat" role="switch" aria-checked="${hatOn}" ${pi < 0 ? 'disabled' : ''}><span class="sw"><i></i></span>${esc(L('戴聖誕帽', 'Santa hat'))}</button>
+        <div class="cgrid">${CHAR_BASE.map(b => { const i = idxOf(b.id, hatOn), c = CHARS[i], ok = !TB[b.id]; return `<button class="cth ${ok ? '' : 'gone'}" data-i="${i}" aria-pressed="${i === pi}" ${ok ? '' : 'disabled'}>${avHTML({char: c.id}, 'sm')}<span>${esc(ok ? L(c.zh, c.en) : TB[b.id])}</span></button>`; }).join('')}</div>
         <button class="btn" id="pOk" style="font-size:20px" ${pi < 0 ? 'disabled' : ''}></button>
         <div class="upl"><label>${esc(L('或上傳自己的照片當頭貼', 'Or use your own photo'))}<input type="file" accept="image/*" id="pUp" hidden></label></div>
         ${changing ? `<button class="btn ghost" id="pCancel">${esc(L('不換了', 'Keep my character'))}</button>` : ''}
@@ -3375,13 +3388,17 @@ function startController(code) {
     if (studio) { ps.prepend(studioCv); const r = ps.getBoundingClientRect(); studio.r.setPixelRatio(Math.min(devicePixelRatio, 2)); studio.r.setSize(r.width, r.height, false); studio.cam.aspect = r.width / r.height; studio.cam.updateProjectionMatrix(); if (!looping) { looping = true; requestAnimationFrame(pickLoop); } }
     const setPi = i => {
       pi = i; pickT = 0;
-      st.querySelectorAll('.cth').forEach(b => b.setAttribute('aria-pressed', +b.dataset.i === pi));
+      st.querySelectorAll('.cth').forEach(b => b.setAttribute('aria-pressed', CHARS[+b.dataset.i].base === (CHARS[pi] || {}).base));
       const c = CHARS[pi]; if (!c) return;
       ps.style.setProperty('--cbg', c.bg);
       const ph = document.getElementById('ph'); if (ph) ph.textContent = [...c.zh][0];
       const ok = document.getElementById('pOk'); ok.textContent = sent ? L('確認中…', 'Checking…') : L(`就選${c.zh}`, `Pick the ${c.en.toLowerCase()}`); ok.disabled = sent;
     };
-    const step = d => { for (let k = 1; k <= CHARS.length; k++) { const i = (pi + d * k + CHARS.length * 2) % CHARS.length; if (free(i)) return setPi(i); } };
+    const step = d => {
+      const cur = CHARS[pi], bi = CHAR_BASE.findIndex(b => b.id === cur.base), n = CHAR_BASE.length;
+      for (let k = 1; k <= n; k++) { const b = CHAR_BASE[(bi + d * k + n * 2) % n]; if (!TB[b.id]) return setPi(idxOf(b.id, cur.hat)); }
+    };
+    document.getElementById('pHat').onclick = () => { if (pi < 0 || sent) return; pi = idxOf(CHARS[pi].base, !CHARS[pi].hat); showPicker(); };
     st.querySelectorAll('.cth').forEach(b => b.onclick = () => setPi(+b.dataset.i));
     document.getElementById('pPrev').onclick = () => step(-1);
     document.getElementById('pNext').onclick = () => step(1);
