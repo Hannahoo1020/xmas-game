@@ -721,6 +721,32 @@ form.pv .hs-btn.btn{border-radius:999px;box-shadow:none;background:var(--ink);co
 .lr.lr2 button.on{background:var(--go-d);color:#fff;transform:translateY(6px);box-shadow:0 2px 0 var(--go-d)}
 .lr.lr2 button.on i{background:none;color:#fff}
 .pad .btn:not(.ghost):not(.light){background:var(--go);box-shadow:0 6px 0 var(--go-d)}
+
+/* ===== 回合結算排行榜 ===== */
+.rb-wrap{position:fixed;inset:0;display:grid;place-items:center;z-index:5;background:rgba(238,232,244,.45);backdrop-filter:blur(6px)}
+.rb{flex:none;width:min(640px,92vw);max-height:92vh;padding:28px 30px 24px;overflow:auto}
+.rb .hs-title{font-size:32px}
+.rb-lb{margin-top:18px;display:grid;gap:6px}
+.rb-lb.two{grid-template-columns:1fr 1fr;column-gap:14px}
+.rb-wrap:has(.two) .rb{width:min(980px,94vw)}
+.rb-r{display:grid;grid-template-columns:24px 40px 1fr auto 56px;align-items:center;gap:12px;padding:7px 12px;border-radius:16px;font-size:18px;animation:rise .4s ease both;animation-delay:calc(var(--i) * 60ms)}
+.rb-r.top{background:var(--hs-soft,#f6f1f5)}
+.rb-r em{font-style:normal;font-family:var(--mono);font-size:14px;color:var(--hs-ink2,#6b6180);text-align:center}
+.rb-r .av.sm{width:40px;height:40px;box-shadow:none}
+.rb-r .nm{display:flex;align-items:center;gap:8px;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rb-r .up{font-family:var(--mono);font-size:12px;color:var(--go)}
+.rb-r .g{font-family:var(--mono);font-size:15px;color:#fff;background:var(--go);border-radius:999px;padding:3px 12px}
+.rb-r .g.z{background:#ece6ef;color:var(--hs-ink2,#6b6180)}
+.rb-r .t{justify-self:end;font-family:var(--mono);font-size:22px}
+.rb-foot{display:flex;align-items:center;gap:10px;margin-top:20px}
+.rb-foot p{margin:0;font-size:14px;color:var(--hs-ink2,#6b6180);flex:1}
+.rb-go{border:0;font:inherit;font-size:17px;border-radius:999px;height:52px;padding:0 26px;display:flex;align-items:center;gap:10px;background:var(--ink);color:#fff;cursor:pointer;min-height:0}
+.rb-go.ghost{background:#fff;color:var(--ink);box-shadow:inset 0 0 0 1px rgba(43,33,64,.22)}
+.rb-go:disabled{background:#e4dde8;color:var(--hs-ink2,#6b6180);box-shadow:none;cursor:default}
+.rb-go .ring{width:30px;height:30px;border-radius:50%;background:conic-gradient(var(--ink) var(--p),rgba(43,33,64,.12) 0);display:grid;place-items:center;font-family:var(--mono);font-size:13px;color:var(--ink);position:relative;flex:none}
+.rb-go .ring:before{content:"";position:absolute;inset:3px;border-radius:50%;background:#e4dde8}
+.rb-go .ring b{position:relative;font-weight:400}
+.pad .btn:disabled{background:#d9d0de!important;box-shadow:none!important;color:#fff}
 /* ===== 去 AI 味：手機搖桿（A 白盤）＋ 連線膠囊 ＋ 鎖畫面 ===== */
 :root{--spring:cubic-bezier(.22,1.35,.36,1);--dish:#f4eff7;--dish-line:#b8aec6;--mono:"JetBrains Mono","SFMono-Regular",ui-monospace,Menlo,Consolas,monospace;--ok:#1f8a5b}
 .pad{padding:max(16px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
@@ -1941,6 +1967,22 @@ function countBeep(go) {
     o.connect(g); g.connect(a.destination); o.start(t); o.stop(t + len + .02);
   }
 }
+/* 回合結束的拍手聲：用雜訊合成很多下短短的拍手，先變多再慢慢停 */
+function playClap(dur = 3) {
+  const a = audioCtx(); if (!a || a.state !== 'running') return;
+  const len = Math.floor(a.sampleRate * .05), buf = a.createBuffer(1, len, a.sampleRate), d = buf.getChannelData(0);
+  for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3);
+  const master = a.createGain(); master.gain.value = .55; master.connect(a.destination);
+  const t0 = a.currentTime + .03, n = Math.round(dur * 26);
+  for (let k = 0; k < n; k++) {
+    const x = Math.random(), t = t0 + x * dur, env = Math.sin(Math.PI * Math.min(1, x * 1.15)) ** .6;
+    const src = a.createBufferSource(), bp = a.createBiquadFilter(), g = a.createGain();
+    src.buffer = buf; src.playbackRate.value = .8 + Math.random() * .5;
+    bp.type = 'bandpass'; bp.frequency.value = 900 + Math.random() * 1600; bp.Q.value = 1.2;
+    g.gain.value = (.25 + Math.random() * .35) * env;
+    src.connect(bp); bp.connect(g); g.connect(master); src.start(t);
+  }
+}
 function playJingle(dur) {
   const a = audioCtx(); if (!a) return () => {};
   a.resume();
@@ -2876,7 +2918,7 @@ function startHost() {
     }
     if (msg.t === 'signup' && screen === 'signup' && ready(p)) return toggleSignup(p.name, !!msg.on);
     if (p.name === leaderName) {
-      if (msg.t === 'next' && screen === 'results' && series) return nextMatch() || goHome();
+      if (msg.t === 'next' && screen === 'results' && series && !resultLocked()) return nextMatch() || goHome();
       if (msg.t === 'lang' && screen === 'home') { setLang(LANG === 'zh' ? 'en' : 'zh'); list().forEach(q => send(q, {view: 'lang', lang: LANG})); return showHome(); }
       if (msg.t === 'focus' && screen === 'home') return focusGame(msg.id);
       if (msg.t === 'menu' && screen === 'home') return chooseGame(msg.id);
@@ -2894,7 +2936,7 @@ function startHost() {
       }
       if (msg.t === 'manage-open' && screen === 'home') { managing = true; return pushHomeToPhones(); }
       if (msg.t === 'nav') {
-        if (msg.to === 'home' && (screen === 'results' || screen === 'final')) { series = null; return goHome(); }
+        if (msg.to === 'home' && (screen === 'results' || screen === 'final')) { if (resultLocked()) return; series = null; return goHome(); }
         if (msg.to === 'final' && screen === 'home') return final();
         if (msg.to === 'reset' && screen === 'final') { list().forEach(q => q.score = 0); duelQueue = []; return goHome(); }
       }
@@ -3354,19 +3396,10 @@ ${Ld ? Ld.name : 'The host'} is choosing how to play`)}));
     if (series && !nx) series = null;
     list().forEach(p => {
       const i = order.indexOf(p.name);
-      if (i >= 0) send(p, {view: 'result', rank: i + 1, gain: gains[p.name], score: p.score, duel: g.kind === 'duel', leader: p === Ld, next: p === Ld ? nextLabel : ''});
-      else send(p, p === Ld ? {view: 'result', watch: true, leader: true, score: p.score, next: nextLabel} : {view: 'msg', text: LL('結果在大螢幕上', 'Results are on the big screen')});
+      if (i >= 0) send(p, {view: 'result', rank: i + 1, gain: gains[p.name], score: p.score, duel: g.kind === 'duel', leader: p === Ld, next: p === Ld ? nextLabel : '', lock: RESULT_LOCK});
+      else send(p, p === Ld ? {view: 'result', watch: true, leader: true, score: p.score, next: nextLabel, lock: RESULT_LOCK} : {view: 'msg', text: LL('結果在大螢幕上', 'Results are on the big screen')});
     });
-    const rows = order.map((name, i) => { const p = players.get(name);
-      return `<div class="row" style="--i:${i}"><span class="rank num">${g.kind === 'duel' ? (i ? LL('輸', 'L') : LL('贏', 'W')) : i + 1}</span>${avHTML(p)}<span>${esc(name)}</span><span class="gain num">+${gains[name]}</span><span class="total num">${p.score}</span></div>`; }).join('');
-    render(`<div class="topbar"><div class="logo">${esc(LX(g.title))}・${esc(LL('結果', 'Results'))}</div>${chip()}</div>
-      <div class="center"><h1 class="big-title" style="font-size:clamp(36px,4.4vw,64px)">${esc(order[0])} ${esc(g.kind === 'duel' ? LL('獲勝！', 'wins!') : LL('第一名！', 'takes 1st!'))}</h1>
-      <div class="board">${rows}</div>
-      <p class="hint">${nextLabel ? esc(nextLabel) : Ld ? esc(LL(`${Ld.name} 按手機上的「回首頁」繼續`, `${Ld.name}, tap Home on your phone to continue`)) : ''}</p>
-      <div class="acts">${nextLabel ? `<button class="btn" id="next">${esc(LL('下一場', 'Next match'))}</button>` : ''}<button class="btn ghost" id="home">${esc(nextLabel ? LL('結束，回首頁', 'Stop, go home') : LL('回首頁', 'Home'))}</button></div></div>`);
-    document.getElementById('home').onclick = () => { series = null; goHome(); };
-    const nb = document.getElementById('next'); if (nb) nb.onclick = () => { if (screen === 'results') nextMatch() || goHome(); };
-    confetti(60);
+    roundBoard(g, gains, g.kind === 'duel' ? LL(`${order[0]} 贏了`, `${order[0]} wins`) : LL(`${order[0]} 這回合第一`, `${order[0]} takes this round`), nextLabel);
   }
 
   /* 分隊遊戲的結果：贏的隊每人拿 win 分，輸的拿 lose，平手都拿 tie */
@@ -3375,25 +3408,46 @@ ${Ld ? Ld.name : 'The host'} is choosing how to play`)}));
     screen = 'results';
     if (current) { current.ctl && current.ctl.stop && current.ctl.stop(); current = null; }
     lastResult = Date.now();
-    const TP = CONFIG.teamPoints, Ld = leader();
+    const TP = CONFIG.teamPoints, Ld = leader(), gains = {};
     teams.forEach((t, i) => {
       const gain = win < 0 ? TP.tie : win === i ? TP.win : TP.lose;
       t.members.forEach(p => { const q = players.get(p.name); if (!q) return; q.score += gain;
-        send(q, {view: 'result', team: true, won: win < 0 ? null : win === i, teamName: LX(t.name), gain, score: q.score, leader: q === Ld}); });
+        gains[p.name] = gain; send(q, {view: 'result', team: true, won: win < 0 ? null : win === i, teamName: LX(t.name), gain, score: q.score, leader: q === Ld, lock: RESULT_LOCK}); });
       t.gain = gain;
     });
-    list().filter(p => !teams.some(t => t.members.some(m => m.name === p.name))).forEach(p => send(p, p === Ld ? {view: 'result', watch: true, leader: true, score: p.score} : {view: 'msg', text: L('結果在大螢幕上', 'Results are on the big screen')}));
-    const head = win < 0 ? L('平手！', 'It\'s a tie!') : L(`${LX(teams[win].name)}獲勝！`, `${LX(teams[win].name)} wins!`);
-    render(`<div class="topbar"><div class="logo">${esc(LX(g.title))}・${esc(L('結果', 'Results'))}</div>${chip()}</div>
-      <div class="center"><h1 class="big-title" style="font-size:clamp(36px,4.4vw,64px)">${esc(head)}</h1>
-      <div class="teams">${teams.map((t, i) => `<div class="team ${win === i ? 'win' : ''}" style="--tc:${t.color}"><h3>${esc(LX(t.name))}<span class="big num">${scores[i]}</span></h3>
-        <div class="mem">${t.members.map(p => `<div>${avHTML(p, 'md')}${esc(p.name)}<b class="num" style="color:var(--red)">+${t.gain}</b></div>`).join('')}</div></div>`).join('')}</div>
-      <p class="hint">${Ld ? esc(L(`${Ld.name} 按手機上的「回首頁」繼續`, `${Ld.name}, tap Home on your phone to continue`)) : ''}</p>
-      <button class="btn ghost" id="home">${esc(L('回首頁', 'Home'))}</button></div>`);
-    document.getElementById('home').onclick = goHome;
-    confetti(60);
+    list().filter(p => !teams.some(t => t.members.some(m => m.name === p.name))).forEach(p => send(p, p === Ld ? {view: 'result', watch: true, leader: true, score: p.score, lock: RESULT_LOCK} : {view: 'msg', text: L('結果在大螢幕上', 'Results are on the big screen')}));
+    roundBoard(g, gains, win < 0 ? L('平手', 'Tie') : L(`${LX(teams[win].name)}贏了`, `${LX(teams[win].name)} wins`), '');
   }
   let lastResult = 0;
+  const RESULT_LOCK = 5000, resultLocked = () => screen === 'results' && Date.now() - lastResult < RESULT_LOCK;
+  /* 回合結算：總排行榜＋這回合加幾分，拍手聲，繼續鍵倒數 5 秒才解鎖（主控手機也一樣） */
+  function roundBoard(g, gains, headline, nextLabel) {
+    const ranked = list().sort((a, b) => b.score - a.score);
+    const before = list().sort((a, b) => (b.score - (gains[b.name] || 0)) - (a.score - (gains[a.name] || 0))).map(p => p.name);
+    const rows = ranked.map((p, i) => { const gn = gains[p.name] || 0, up = before.indexOf(p.name) - i;
+      return `<div class="rb-r ${i === 0 && p.score > 0 ? 'top' : ''}" style="--i:${i}"><em>${i + 1}</em>${avHTML(p, 'sm')}<span class="nm">${esc(p.name)}${up > 0 ? `<span class="up">▲${up}</span>` : ''}</span><span class="g ${gn ? '' : 'z'}">+${gn}</span><span class="t">${p.score}</span></div>`; }).join('');
+    const Ld = leader(), sec = Math.round(RESULT_LOCK / 1000);
+    const lockBtn = (id, label, cls = '') => `<button class="rb-go ${cls}" id="${id}" disabled><span class="ring" style="--p:0%"><b>${sec}</b></span><span>${esc(label)}</span></button>`;
+    render(`<div class="rb-wrap"><section class="hs-card rb" style="--tone:${g.tone || 'var(--ink)'}"><p class="hs-kick">${esc(L('這回合', 'This round'))} ・ ${esc(LX(g.title))}</p><h1 class="hs-title">${esc(headline)}</h1>
+      <div class="rb-lb ${ranked.length > 8 ? 'two' : ''}">${rows}</div>
+      <div class="rb-foot"><p id="rbHint">${esc(nextLabel || L('先給大家拍拍手', 'A round of applause'))}</p>${nextLabel ? lockBtn('home', L('結束', 'Stop'), 'ghost') + lockBtn('next', L('下一場', 'Next match')) : lockBtn('home', L('繼續', 'Continue'))}</div></section></div>`);
+    const btns = [...$app.querySelectorAll('.rb-go')], t0 = Date.now();
+    const tick = () => {
+      if (screen !== 'results' || !btns[0].isConnected) return;
+      const left = RESULT_LOCK - (Date.now() - t0);
+      if (left <= 0) {
+        btns.forEach(b => { b.disabled = false; const r = b.querySelector('.ring'); if (r) r.remove(); });
+        const h = document.getElementById('rbHint'); if (h && !nextLabel && Ld) h.textContent = L(`${Ld.name} 也可以在手機上按繼續`, `${Ld.name} can also continue on the phone`);
+        return;
+      }
+      btns.forEach(b => { const r = b.querySelector('.ring'); if (r) { r.style.setProperty('--p', ((1 - left / RESULT_LOCK) * 100).toFixed(1) + '%'); r.querySelector('b').textContent = Math.ceil(left / 1000); } });
+      requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+    document.getElementById('home').onclick = () => { if (!resultLocked()) { series = null; goHome(); } };
+    const nb = document.getElementById('next'); if (nb) nb.onclick = () => { if (screen === 'results' && !resultLocked()) nextMatch() || goHome(); };
+    playClap(3); confetti(60);
+  }
 
   /* 彩帶：用參考圖的顏色 */
   function confetti(n) {
@@ -4015,10 +4069,16 @@ function startController(code) {
       case 'result': {
         const head = m.watch ? `<p class="msg">${esc(L('這局你在觀戰', 'You watched this round'))}</p><p class="muted">${esc(L(`目前總分 ${m.score}`, `Total ${m.score}`))}</p>`
           : `<div class="medal">${esc(m.team ? (m.won === null ? L('平手！', 'Tie!') : m.won ? L(`${m.teamName}贏了！`, `${m.teamName} wins!`) : L('差一點…', 'So close…')) : m.duel ? (m.rank === 1 ? L('你贏了！', 'You win!') : L('輸了…', 'You lost…')) : L(`第 ${m.rank} 名`, `#${m.rank}`))}</div><p class="msg">+${m.gain} ${esc(L('分', 'pts'))}</p><p class="muted">${esc(L(`目前總分 ${m.score}`, `Total ${m.score}`))}</p>`;
-        const st = shell(head + (m.leader && m.next ? `<p class="muted" style="margin:0">${esc(m.next)}</p><button class="btn wide" id="nx">${esc(L('下一場', 'Next match'))}</button>` : '')
-          + (m.leader ? `<button class="btn ${m.next ? 'ghost ' : ''}wide" data-nav="home">${esc(m.next ? L('結束，回首頁', 'Stop, go home') : L('回首頁', 'Home'))}</button>` : ''));
+        const st = shell(head + (m.leader && m.next ? `<p class="muted" style="margin:0">${esc(m.next)}</p><button class="btn wide rlock" id="nx" data-l="${esc(L('下一場', 'Next match'))}">${esc(L('下一場', 'Next match'))}</button>` : '')
+          + (m.leader ? `<button class="btn ${m.next ? 'ghost ' : ''}wide rlock" data-nav="home" data-l="${esc(m.next ? L('結束', 'Stop') : L('繼續', 'Continue'))}">${esc(m.next ? L('結束', 'Stop') : L('繼續', 'Continue'))}</button>` : ''));
         st.querySelectorAll('[data-nav]').forEach(b => b.onclick = () => sendC({t: 'nav', to: 'home'}));
         { const b = document.getElementById('nx'); if (b) b.onclick = () => sendC({t: 'next'}); }
+        if (m.lock > 0) {   // 跟大螢幕一起倒數，時間到才能按
+          const bs = [...st.querySelectorAll('.rlock')], end = performance.now() + m.lock;
+          const up = () => { const l = end - performance.now(); if (!bs[0] || !bs[0].isConnected) return clearInterval(iv);
+            bs.forEach(b => { b.disabled = l > 0; b.textContent = l > 0 ? `${b.dataset.l} ${Math.ceil(l / 1000)}` : b.dataset.l; }); if (l <= 0) clearInterval(iv); };
+          const iv = setInterval(up, 200); up();
+        }
         return;
       }
       case 'final': {
