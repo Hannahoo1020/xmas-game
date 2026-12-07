@@ -720,7 +720,7 @@ const CHAR_BASE = [
   {id: 'pom', zh: '屁眼派對', en: 'Butt Party', model: 'pom', bg: '#f6e0b8'},
   {id: 'cat', zh: '歐醬', en: 'O-chan', model: 'cat', bg: '#c9e4f0'},
   {id: 'toast', zh: '開司', en: 'Kaiji', model: 'toast', bg: '#e7d6f3'},
-  {id: 'leek', zh: '蔥花', en: 'Scallion', model: 'leek', bg: '#d6ecd0'},
+  {id: 'wcat', zh: '白貓', en: 'White Cat', model: 'wcat', bg: '#d6ecd0'},
 ];
 // 每個角色都有「戴聖誕帽」的版本：id 後面加 -hat；同一個角色（不管戴不戴帽）只能一個人選
 const CHARS = CHAR_BASE.flatMap(c => [
@@ -786,13 +786,14 @@ const MODEL = {
     if (o.hat) santaHat(g, 0, 1.17, .44, .13, .35);
   },
   snowman(g, o) {
-    add(g, ball(.36), SNOW_C, 0, .34, 0); add(g, ball(.27), SNOW_C, 0, .82, 0); add(g, ball(.2), SNOW_C, 0, 1.18, 0);
-    add(g, cone(.045, .24, 6), '#f08a24', 0, 1.16, .3).rotation.x = Math.PI / 2;
-    if (o.blind) add(g, cyl(.205, .205, .08, 12), '#d8433c', 0, 1.24, 0); else eyes(g, 1.24, .18);
-    add(g, torus(.2, .06), '#d8433c', 0, 1.0, 0).rotation.x = Math.PI / 2;
-    if (o.hat) santaHat(g, 0, 1.34, 0, .19, .25);
-    else { add(g, cyl(.22, .22, .03, 12), '#2b2140', 0, 1.34, 0); add(g, cyl(.14, .15, .24, 12), '#2b2140', 0, 1.47, 0); }
-    for (const y of [.75, .88]) add(g, ball(.035, 0), '#2b2140', 0, y, .26);
+    // 兩層：身體＋頭
+    add(g, ball(.38), SNOW_C, 0, .36, 0); add(g, ball(.27), SNOW_C, 0, .9, 0);
+    add(g, cone(.05, .26, 6), '#f08a24', 0, .88, .37).rotation.x = Math.PI / 2;
+    if (o.blind) add(g, cyl(.275, .275, .09, 12), '#d8433c', 0, .97, 0); else eyes(g, .97, .245, .09);
+    add(g, torus(.25, .07), '#d8433c', 0, .68, 0).rotation.x = Math.PI / 2;
+    if (o.hat) santaHat(g, 0, 1.12, 0, .22, .25);
+    else { add(g, cyl(.27, .27, .03, 12), '#2b2140', 0, 1.13, 0); add(g, cyl(.17, .18, .26, 12), '#2b2140', 0, 1.27, 0); }
+    for (const y of [.36, .5]) add(g, ball(.04, 0), '#2b2140', 0, y, .37);
   },
   penguin(g, o) {
     const b = add(g, ball(.36, 2), '#26303f', 0, .5, 0); b.scale.set(1, 1.25, .95);
@@ -904,17 +905,30 @@ const MODEL = {
     for (const s of [-1, 1]) add(g, box(.18, .1, .03), sg, s * .11, .52, .1);
     add(g, box(.06, .025, .03), sg, 0, .54, .1);
     for (const s of [-1, 1]) add(g, box(.025, .025, .1), sg, s * .2, .54, .05);
-    if (o.hat) santaHat(g, .06, .92, 0, .19, .35);
+    // 手上拿一罐啤酒
+    add(g, box(.14, .05, .05), '#5b3b26', .34, .3, .1).rotation.z = .3;
+    const can = new THREE.Group(); can.position.set(.42, .36, .16); g.add(can);
+    add(can, cyl(.085, .085, .26, 14), '#e9b730', 0, 0, 0);
+    add(can, cyl(.086, .086, .07, 14), '#f7f4ea', 0, .02, 0);
+    add(can, cyl(.07, .085, .025, 14), '#c9c9cf', 0, .14, 0);
+    add(can, cyl(.088, .088, .02, 14), '#c9c9cf', 0, -.13, 0);
   },
-  // 大蔥：白色蔥白、綠色蔥葉
-  leek(g, o) {
-    const wh = '#f6f4ea', gr = '#4f9a3c', lg = '#9ccb6e';
-    add(g, cyl(.17, .19, .62, 12), wh, 0, .36, 0);
-    add(g, cyl(.165, .17, .2, 12), lg, 0, .76, 0);
-    for (let k = 0; k < 6; k++) add(g, box(.03, .1, .02), '#d8cfb4', Math.cos(k) * .1, .02, Math.sin(k) * .1).rotation.z = Math.cos(k) * .5;
-    for (const [x, rz, h] of [[-.08, .35, .55], [.08, -.3, .6], [0, .05, .7]]) { const l = add(g, box(.12, h, .06), gr, x, .86 + h / 2, 0); l.rotation.z = rz; }
-    eyes(g, .5, .185, .07);
-    if (o.hat) santaHat(g, 0, .9, 0, .2, .2);
+  // 白貓：瞇瞇眼
+  wcat(g, o) {
+    const f = '#f7f5f0', in_ = '#f3b6c0';
+    const b = add(g, ball(.32, 2), f, 0, .32, -.02); b.scale.set(1.1, 1, 1);
+    const h = add(g, ball(.26, 2), f, 0, .78, .04); h.scale.set(1.15, .95, 1);
+    add(g, ball(.025, 0), '#e57a8a', 0, .74, .3);
+    for (const s of [-1, 1]) {
+      add(g, cone(.08, .15, 4), f, s * .17, 1.0, .04).rotation.z = -s * .2;
+      add(g, cone(.045, .09, 4), in_, s * .17, .99, .07).rotation.z = -s * .2;
+      // 瞇瞇眼：彎彎的細線
+      add(g, new THREE.TorusGeometry(.04, .012, 6, 12, Math.PI), '#241a2e', s * .1, .79, .275);
+      add(g, ball(.08, 1), f, s * .12, .05, .2);
+      add(g, box(.12, .015, .015), '#c9c4bc', s * .2, .72, .26).rotation.z = s * .15;
+    }
+    const t = add(g, cyl(.05, .05, .42, 6), f, .3, .2, -.18); t.rotation.z = -1.2; t.rotation.y = .5;
+    if (o.hat) santaHat(g, .04, .98, .04, .18, .3);
   },
   bear(g, o) {
     const w = '#eeeef6';
