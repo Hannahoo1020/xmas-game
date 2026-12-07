@@ -1787,6 +1787,16 @@ function islandSound(id) {
   };
   (S[id] || S.catch)();
 }
+/* 賽車式起跑嗶聲：倒數每秒一聲低音，開始時一聲高音（程式合成） */
+function countBeep(go) {
+  const a = audioCtx(); if (!a || a.state !== 'running') return;
+  const t = a.currentTime + .01, f = go ? 1175 : 587, len = go ? .7 : .28;
+  for (const [type, vol, det] of [['square', .09, 0], ['triangle', .22, 0], ['square', .05, 4]]) {
+    const o = a.createOscillator(), g = a.createGain(); o.type = type; o.frequency.value = f; o.detune.value = det;
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + .01); g.gain.setValueAtTime(vol, t + len * .7); g.gain.exponentialRampToValueAtTime(.001, t + len);
+    o.connect(g); g.connect(a.destination); o.start(t); o.stop(t + len + .02);
+  }
+}
 function playJingle(dur) {
   const a = audioCtx(); if (!a) return () => {};
   a.resume();
@@ -3138,18 +3148,18 @@ ${Ld ? Ld.name : 'The host'} is choosing how to play`)}));
     const ov = document.createElement('div');
     ov.id = 'hsCd'; ov.className = 'hs-cd' + (['reindeer', 'catch', 'stairs'].includes(g.id) ? '' : ' flat'); ov.style.setProperty('--tone', g.tone);
     ov.innerHTML = `<div class="hs-card"><p class="hs-kick">${esc(kick)}</p><h1 class="hs-title">${esc(title)}</h1>
-      <b class="num" id="cdN">${N}</b><div class="bar"><i id="cdBar" style="transition:width ${N}s linear"></i></div><p class="hint">${esc(hint)}</p></div>`;
+      <b class="num" id="cdN">${N}</b><p class="hint">${esc(hint)}</p></div>`;
     document.body.appendChild(ov);
-    setTimeout(() => { const b = document.getElementById('cdBar'); if (b) b.style.width = '100%'; }, 40);
+    countBeep(false);
     list().forEach(p => send(p, {view: 'count', n: N, title, kick, hint, tone: g.tone}));
     let n = N;
     const t = setInterval(() => {
       if (current !== cur || screen !== 'playing') { clearInterval(t); return holdClear(); }
       n--;
       const e = document.getElementById('cdN');
-      if (n > 0) { if (e) { e.textContent = n; e.classList.remove('tick'); void e.offsetWidth; e.classList.add('tick'); } return; }
+      if (n > 0) { countBeep(false); if (e) { e.textContent = n; e.classList.remove('tick'); void e.offsetWidth; e.classList.add('tick'); } return; }
       clearInterval(t);
-      ov.classList.add('go'); if (e) e.textContent = L('開始', 'GO');
+      countBeep(true); ov.classList.add('go'); if (e) e.textContent = L('開始', 'GO');
       setTimeout(() => ov.remove(), 450);
       holdRelease();
     }, 1000);
@@ -3652,8 +3662,7 @@ function startController(code) {
       }
       case 'count': {
         shell(`<div class="pv" style="--tone:${m.tone || 'var(--ink)'}"><div class="hs-card pc-cd"><p class="hs-kick">${esc(m.kick || '')}</p><h1 class="hs-title">${esc(m.title)}</h1>
-          <b class="num" id="pcN">${m.n}</b><div class="bar"><i id="pcBar" style="transition:width ${m.n}s linear"></i></div><p class="hint">${esc(m.hint || '')}</p></div></div>`);
-        setTimeout(() => { const b = document.getElementById('pcBar'); if (b) b.style.width = '100%'; }, 40);
+          <b class="num" id="pcN">${m.n}</b><p class="hint">${esc(m.hint || '')}</p></div></div>`);
         clearInterval(window.__cdT); let n = m.n;
         window.__cdT = setInterval(() => {
           const e = document.getElementById('pcN'); if (!e) return clearInterval(window.__cdT);
