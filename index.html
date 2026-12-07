@@ -836,23 +836,21 @@ const MODEL = {
     if (o.hat !== false) santaHat(g, 0, .99, 0, .18, .15);
     else { const hr = add(g, ball(.2), SNOW_C, 0, .9, -.04); hr.scale.set(1.04, .9, .95); add(g, ball(.19), SKIN, 0, .86, .015); eyes(g, .92, .185, .07); }
   },
-  // 烤雞：戴墨鏡，沒有頭
+  // 烤雞：直立、戴墨鏡，沒有頭
   chicken(g, o) {
-    const sk = '#c9772f', dk = '#9a5420', bone = '#fbf3e4';
-    const b = add(g, ball(.4, 2), mat(sk, {roughness: .45}), 0, .42, 0); b.scale.set(1.05, .78, 1.15);
-    add(g, ball(.2, 1), sk, 0, .62, -.08).scale.set(1.6, .6, 1.4);
+    const sk = '#c9772f', dk = '#a65a22', bone = '#fbf3e4', sg = '#141019';
+    const b = add(g, ball(.34, 2), mat(sk, {roughness: .45}), 0, .62, 0); b.scale.set(1.05, 1.3, .95);
+    add(g, ball(.22, 1), mat(sk, {roughness: .45}), 0, .98, -.02).scale.set(1.2, .7, 1);
     for (const s of [-1, 1]) {
-      const leg = add(g, ball(.17, 1), sk, s * .27, .48, .26); leg.scale.set(.8, .8, 1.3); leg.rotation.x = -.7;
-      add(g, cyl(.035, .035, .2, 6), bone, s * .3, .66, .43).rotation.x = -.7;
-      add(g, ball(.055, 0), bone, s * .3, .73, .5);
-      add(g, ball(.13, 1), dk, s * .4, .38, -.05).scale.set(.6, 1, 1.2);
+      const leg = add(g, ball(.15, 1), sk, s * .17, .28, .06); leg.scale.set(.9, 1.4, .9);
+      add(g, cyl(.035, .035, .16, 6), bone, s * .19, .08, .08);
+      add(g, ball(.05, 0), bone, s * .21, .02, .08); add(g, ball(.05, 0), bone, s * .15, .02, .08);
+      const w = add(g, ball(.12, 1), dk, s * .36, .66, 0); w.scale.set(.55, 1.2, 1);
     }
-    add(g, cyl(.38, .42, .05, 14), '#ffffff', 0, .02, 0);
-    // 墨鏡
-    for (const s of [-1, 1]) add(g, box(.18, .1, .03), '#141019', s * .11, .64, .37).rotation.x = -.35;
-    add(g, box(.08, .025, .03), '#141019', 0, .655, .37).rotation.x = -.35;
-    for (const s of [-1, 1]) add(g, box(.025, .025, .2), '#141019', s * .2, .66, .28);
-    if (o.hat) santaHat(g, .04, .74, -.02, .17, .3);
+    for (const s of [-1, 1]) add(g, box(.16, .09, .03), sg, s * .1, .88, .3);
+    add(g, box(.06, .025, .03), sg, 0, .9, .3);
+    for (const s of [-1, 1]) add(g, box(.025, .025, .22), sg, s * .19, .9, .2);
+    if (o.hat) santaHat(g, .04, 1.1, -.02, .17, .3);
   },
   // 黃色的熊，穿紅色上衣
   ybear(g, o) {
@@ -865,9 +863,9 @@ const MODEL = {
     eyes(g, 1.04, .23, .09);
     if (o.hat) santaHat(g, .03, 1.2, 0, .2, .3);
   },
-  // 博美：毛茸茸的橘色小狗
+  // 博美：毛茸茸的白色小狗
   pom(g, o) {
-    const f = '#f0a64a', lt = '#fbd9a4';
+    const f = '#f4f2ee', lt = '#ffffff';
     const b = add(g, ball(.3, 1), f, 0, .34, -.04); b.scale.set(1, .95, 1.1);
     add(g, ball(.24, 1), lt, 0, .5, .16).scale.set(1.15, 1, .8);
     add(g, ball(.25, 1), f, 0, .78, .1);
@@ -878,36 +876,35 @@ const MODEL = {
     const t = add(g, ball(.17, 1), lt, 0, .52, -.32); t.scale.set(1, 1.2, .8);
     if (o.hat) santaHat(g, .03, .99, .08, .17, .3);
   },
-  // 橘貓：胖胖的坐姿
+  // 橘貓：胖胖的坐姿，白肚子，頭上三條紋
   cat(g, o) {
-    const f = '#ee9b45', st = '#c86e24', w = '#fff4e6';
+    const f = '#ee9b45', st = '#a8541a', w = '#fff4e6';
     const b = add(g, ball(.32, 2), f, 0, .32, -.02); b.scale.set(1.1, 1, 1);
-    add(g, ball(.2, 1), w, 0, .3, .17).scale.set(1, 1.1, .6);
-    for (const y of [.42, .3]) add(g, torus(.3, .03), st, 0, y, -.04).rotation.x = Math.PI / 2;
+    add(g, ball(.24, 2), w, 0, .3, .12).scale.set(1, 1.1, .75);
     const h = add(g, ball(.26, 2), f, 0, .78, .04); h.scale.set(1.15, .95, 1);
     add(g, ball(.1, 1), w, 0, .71, .26).scale.set(1.3, .8, .6);
     add(g, ball(.025, 0), '#e57a8a', 0, .75, .3);
+    for (const x of [-.07, 0, .07]) add(g, box(.035, .14, .04), st, x, .96, .2).rotation.x = -.5;
     for (const s of [-1, 1]) {
       add(g, cone(.08, .15, 4), f, s * .17, 1.0, .04).rotation.z = -s * .2;
       add(g, box(.05, .03, .03), '#241a2e', s * .1, .82, .27);
       add(g, ball(.08, 1), w, s * .12, .05, .2);
       add(g, box(.12, .02, .02), w, s * .2, .73, .26).rotation.z = s * .15;
     }
-    add(g, box(.05, .05, .02), st, 0, .98, .2);
     const t = add(g, cyl(.05, .05, .42, 6), f, .3, .2, -.18); t.rotation.z = -1.2; t.rotation.y = .5;
     if (o.hat) santaHat(g, .04, .98, .04, .18, .3);
   },
-  // 吐司：有眼睛，沒有嘴巴
+  // 吐司：戴墨鏡，沒有嘴巴、沒有手腳
   toast(g, o) {
-    const cr = '#c98a44', in_ = '#fbe7bf';
-    const sl = new THREE.Group(); sl.position.y = .2; g.add(sl);
-    add(sl, box(.62, .58, .16), cr, 0, .29, 0);
-    add(sl, cyl(.36, .36, .16, 16), cr, 0, .62, 0).rotation.x = Math.PI / 2;
-    add(sl, box(.54, .54, .17), in_, 0, .31, 0);
-    add(sl, cyl(.3, .3, .17, 16), in_, 0, .62, 0).rotation.x = Math.PI / 2;
-    for (const s of [-1, 1]) { add(sl, ball(.045, 1), '#241a2e', s * .12, .5, .09); add(sl, ball(.05, 1), '#f3a6a0', s * .2, .4, .086).scale.set(1, .6, .3); }
-    for (const s of [-1, 1]) { add(g, box(.05, .22, .05), '#5b3b26', s * .13, .1, 0); add(g, box(.18, .05, .05), '#5b3b26', s * .37, .45, 0).rotation.z = s * .5; }
-    if (o.hat) santaHat(g, .06, 1.12, 0, .19, .35);
+    const cr = '#c98a44', in_ = '#fbe7bf', sg = '#141019';
+    add(g, box(.62, .58, .16), cr, 0, .29, 0);
+    add(g, cyl(.36, .36, .16, 16), cr, 0, .62, 0).rotation.x = Math.PI / 2;
+    add(g, box(.54, .54, .17), in_, 0, .31, 0);
+    add(g, cyl(.3, .3, .17, 16), in_, 0, .62, 0).rotation.x = Math.PI / 2;
+    for (const s of [-1, 1]) add(g, box(.18, .1, .03), sg, s * .11, .52, .1);
+    add(g, box(.06, .025, .03), sg, 0, .54, .1);
+    for (const s of [-1, 1]) add(g, box(.025, .025, .1), sg, s * .2, .54, .05);
+    if (o.hat) santaHat(g, .06, .92, 0, .19, .35);
   },
   // 大蔥：白色蔥白、綠色蔥葉
   leek(g, o) {
@@ -917,7 +914,6 @@ const MODEL = {
     for (let k = 0; k < 6; k++) add(g, box(.03, .1, .02), '#d8cfb4', Math.cos(k) * .1, .02, Math.sin(k) * .1).rotation.z = Math.cos(k) * .5;
     for (const [x, rz, h] of [[-.08, .35, .55], [.08, -.3, .6], [0, .05, .7]]) { const l = add(g, box(.12, h, .06), gr, x, .86 + h / 2, 0); l.rotation.z = rz; }
     eyes(g, .5, .185, .07);
-    for (const s of [-1, 1]) add(g, ball(.035, 1), '#f3a6a0', s * .11, .43, .17).scale.set(1, .6, .4);
     if (o.hat) santaHat(g, 0, .9, 0, .2, .2);
   },
   bear(g, o) {
