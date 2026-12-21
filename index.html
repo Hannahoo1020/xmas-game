@@ -2000,6 +2000,99 @@ function playJingle(dur) {
   return () => { try { master.gain.cancelScheduledValues(a.currentTime); master.gain.setValueAtTime(0, a.currentTime); } catch {} };
 }
 
+/* 背景音樂：三首公版聖誕歌輪流播（Jingle Bells、Deck the Halls、We Wish You a Merry Christmas），全部用程式合成
+   只有大螢幕會播；首頁、選遊戲時正常音量，遊戲進行中自動調小，小精靈踏踏踏整場關掉（那個遊戲自己會放音樂）
+   瀏覽器規定要先點一下畫面才能出聲，所以第一次點畫面或按鍵後才開始；開關記在這台電腦上 */
+const BGM_SONGS = [
+  {bpm: 160, bar: 4, chords: 'C C C C F C D G C C C C F C G C',
+   mel: 'E4:1 E4:1 E4:2 E4:1 E4:1 E4:2 E4:1 G4:1 C4:1.5 D4:.5 E4:4 F4:1 F4:1 F4:1.5 F4:.5 F4:1 E4:1 E4:1 E4:.5 E4:.5 E4:1 D4:1 D4:1 E4:1 D4:2 G4:2 ' +
+        'E4:1 E4:1 E4:2 E4:1 E4:1 E4:2 E4:1 G4:1 C4:1.5 D4:.5 E4:4 F4:1 F4:1 F4:1.5 F4:.5 F4:1 E4:1 E4:1 E4:.5 E4:.5 G4:1 G4:1 F4:1 D4:1 C4:4', bells: 1},
+  {bpm: 132, bar: 4, chords: 'C C/G F/G C C C/G F/G C G C/G C/D D/G C C F G/C',
+   mel: 'G4:1.5 F4:.5 E4:1 D4:1 C4:1 D4:1 E4:1 C4:1 D4:.5 E4:.5 F4:.5 D4:.5 E4:1.5 D4:.5 C4:1 B3:1 C4:2 ' +
+        'G4:1.5 F4:.5 E4:1 D4:1 C4:1 D4:1 E4:1 C4:1 D4:.5 E4:.5 F4:.5 D4:.5 E4:1.5 D4:.5 C4:1 B3:1 C4:2 ' +
+        'D4:1.5 E4:.5 F4:1 D4:1 E4:1.5 F4:.5 G4:1 D4:1 E4:.5 F#4:.5 G4:1 A4:.5 B4:.5 C5:1 B4:1 A4:1 G4:2 ' +
+        'G4:1.5 F4:.5 E4:1 D4:1 C4:1 D4:1 E4:1 C4:1 A4:.5 A4:.5 A4:.5 A4:.5 G4:1.5 F4:.5 E4:1 D4:1 C4:2', bells: 0},
+  {bpm: 150, bar: 3, chords: 'G C F D G E A F/G C C F D G E A F/G C',
+   mel: 'R:2 G3:1 C4:1 C4:.5 D4:.5 C4:.5 B3:.5 A3:1 A3:1 A3:1 D4:1 D4:.5 E4:.5 D4:.5 C4:.5 B3:1 G3:1 G3:1 E4:1 E4:.5 F4:.5 E4:.5 D4:.5 C4:1 A3:1 G3:.5 G3:.5 A3:1 D4:1 B3:1 C4:2 G3:1 ' +
+        'C4:1 C4:.5 D4:.5 C4:.5 B3:.5 A3:1 A3:1 A3:1 D4:1 D4:.5 E4:.5 D4:.5 C4:.5 B3:1 G3:1 G3:1 E4:1 E4:.5 F4:.5 E4:.5 D4:.5 C4:1 A3:1 G3:.5 G3:.5 A3:1 D4:1 B3:1 C4:3', bells: 0}
+];
+const midiOf = n => { const m = /^([A-G])(#?)(\d)$/.exec(n); return 12 * (+m[3] + 1) + {C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11}[m[1]] + (m[2] ? 1 : 0); };
+const hz = m => 440 * Math.pow(2, (m - 69) / 12);
+const BASS = {C: 48, D: 50, E: 52, F: 41, G: 43, A: 45};   // 低音的根音（大約 C2–E3 之間）
+/* 把一首歌攤成一串音符：{t 第幾拍, m 音高, len 幾拍, v 哪一種聲音} */
+function songEvents(s) {
+  const ev = []; let t = 0;
+  for (const tok of s.mel.split(/\s+/)) { const [n, d] = tok.split(':'); if (n !== 'R') ev.push({t, m: midiOf(n) + 12, len: +d, v: 'mel'}); t += +d; }
+  s.chords.split(' ').forEach((bar, i) => {
+    const cs = bar.split('/'), each = s.bar / cs.length;
+    cs.forEach((c, k) => {
+      const r = BASS[c], b0 = i * s.bar + k * each;
+      ev.push({t: b0, m: r, len: Math.min(each, 2), v: 'bass'});
+      if (each >= 2) ev.push({t: b0 + (s.bar === 3 ? 1 : 2), m: r + 7, len: 1, v: 'bass', soft: 1});
+      if (s.bar === 3 && each === 3) ev.push({t: b0 + 2, m: r + 7, len: 1, v: 'bass', soft: 1});
+    });
+    for (let k = 0; k < s.bar; k++) if (s.bells || k % 2) ev.push({t: i * s.bar + k, v: 'bell', soft: !s.bells || k % 2 === 0});
+  });
+  return {ev: ev.sort((a, b) => a.t - b.t), beats: Math.max(t, s.chords.split(' ').length * s.bar), spb: 60 / s.bpm};
+}
+const BGM = {host: false, on: (() => { try { return localStorage.getItem('xmas-bgm') !== 'off'; } catch { return true; } })(), scene: 'home', bus: null, timer: 0, song: 0, i: 0, t0: 0, cur: null, noise: null};
+const BGM_VOL = {home: .16, game: .07, off: 0};
+function bgmVoice(a, e, t, spb) {
+  if (e.v === 'bell') {
+    if (!BGM.noise) { const n = a.createBuffer(1, a.sampleRate * .08, a.sampleRate), d = n.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, 4); BGM.noise = n; }
+    const s = a.createBufferSource(), hp = a.createBiquadFilter(), g = a.createGain();
+    s.buffer = BGM.noise; hp.type = 'highpass'; hp.frequency.value = 5000; g.gain.value = e.soft ? .18 : .32;
+    s.connect(hp); hp.connect(g); g.connect(BGM.bus); s.start(t); return;
+  }
+  const f = hz(e.m), len = e.len * spb;
+  if (e.v === 'mel') {   // 音樂盒：基音＋一點點八度泛音，敲下去之後慢慢消失
+    const ring = Math.min(1.4, len + .5);
+    [[f, 'sine', .55], [f * 2, 'sine', .12], [f, 'triangle', .22]].forEach(([fr, type, vol]) => {
+      const o = a.createOscillator(), g = a.createGain(); o.type = type; o.frequency.value = fr;
+      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + .006); g.gain.exponentialRampToValueAtTime(.001, t + ring);
+      o.connect(g); g.connect(BGM.bus); o.start(t); o.stop(t + ring + .02);
+    });
+  } else {
+    const o = a.createOscillator(), g = a.createGain(), vol = e.soft ? .28 : .42; o.type = 'sine'; o.frequency.value = f;
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + .02); g.gain.exponentialRampToValueAtTime(.001, t + len * .9);
+    o.connect(g); g.connect(BGM.bus); o.start(t); o.stop(t + len);
+  }
+}
+function bgmTick() {
+  const a = AC; if (!a || !BGM.bus) return;
+  const until = a.currentTime + 1.2;
+  for (;;) {
+    if (!BGM.cur) { BGM.cur = songEvents(BGM_SONGS[BGM.song]); BGM.i = 0; }
+    const {ev, beats, spb} = BGM.cur;
+    if (BGM.i >= ev.length) {   // 一首播完：空一小節再換下一首
+      const next = BGM.t0 + (beats + BGM_SONGS[BGM.song].bar) * spb;
+      if (next > until) return;
+      BGM.t0 = next; BGM.song = (BGM.song + 1) % BGM_SONGS.length; BGM.cur = null; continue;
+    }
+    const e = ev[BGM.i], t = BGM.t0 + e.t * spb;
+    if (t > until) return;
+    if (t >= a.currentTime - .02) bgmVoice(a, e, Math.max(t, a.currentTime), spb);
+    BGM.i++;
+  }
+}
+function bgmVol() { return BGM.on ? BGM_VOL[BGM.scene] || 0 : 0; }
+function bgmUpdate() {
+  const a = AC; if (!BGM.host || !a || a.state !== 'running') return;
+  const want = bgmVol();
+  if (want > 0 && !BGM.bus) {   // 開始播：從目前這首的開頭
+    BGM.bus = a.createGain(); BGM.bus.gain.setValueAtTime(0, a.currentTime); BGM.bus.gain.linearRampToValueAtTime(want, a.currentTime + 1.2);
+    BGM.bus.connect(a.destination); BGM.cur = null; BGM.t0 = a.currentTime + .1;
+    bgmTick(); BGM.timer = setInterval(bgmTick, 250);
+  } else if (want === 0 && BGM.bus) {   // 關掉：淡出後整個停掉，下次再開從下一首開始
+    const bus = BGM.bus; BGM.bus = null; clearInterval(BGM.timer);
+    bus.gain.cancelScheduledValues(a.currentTime); bus.gain.setValueAtTime(bus.gain.value, a.currentTime); bus.gain.linearRampToValueAtTime(0, a.currentTime + .4);
+    setTimeout(() => bus.disconnect(), 600);
+    BGM.song = (BGM.song + 1) % BGM_SONGS.length; BGM.cur = null;
+  } else if (BGM.bus) BGM.bus.gain.setTargetAtTime(want, a.currentTime, .4);
+}
+function bgmScene(s) { if (BGM.scene !== s) { BGM.scene = s; bgmUpdate(); } }
+function bgmToggle() { BGM.on = !BGM.on; try { localStorage.setItem('xmas-bgm', BGM.on ? 'on' : 'off'); } catch {} unlockAudio(); bgmUpdate(); }
+
 /* 背景飄落的小圖形 */
 document.getElementById('snow').innerHTML = Array.from({length: 40}, () => {
   const sz = 3 + Math.random() * 6;
@@ -2025,6 +2118,10 @@ function startHost() {
 
   const list = () => [...players.values()];
   ['pointerdown', 'keydown'].forEach(ev => document.addEventListener(ev, unlockAudio));
+  // 背景音樂只在大螢幕：第一次點畫面或按鍵、聲音解鎖後才開始；鍵盤按 M 也可以開關
+  BGM.host = true;
+  ['pointerdown', 'keydown'].forEach(ev => document.addEventListener(ev, () => { const a = audioCtx(); if (a) a.resume().then(bgmUpdate, () => {}); }));
+  document.addEventListener('keydown', e => { if ((e.key === 'm' || e.key === 'M') && !/INPUT|TEXTAREA/.test(document.activeElement && document.activeElement.tagName) && !e.metaKey && !e.ctrlKey) { bgmToggle(); const mb = document.getElementById('bgm'); if (mb) { mb.setAttribute('aria-pressed', BGM.on); mb.textContent = BGM.on ? L('音樂・開', 'Music · on') : L('音樂・關', 'Music · off'); } } });
   // 開場倒數時遊戲先凍住：送給手機的畫面先存起來，倒數完才一次送出（手機這時顯示倒數卡）
   let gameHold = false, holdBuf = new Map(), holdFns = [];
   const send = (p, msg) => {
@@ -2051,6 +2148,7 @@ function startHost() {
   // 遊戲進行中，右下角也放一個小 QR code，晚到的人隨時可以掃進來
   const render = html => {
     document.body.dataset.screen = screen;
+    bgmScene(screen === 'playing' ? (current && current.game.id === 'blind' ? 'off' : 'game') : 'home');
     if (world) world.setMode(screen === 'home' || screen === 'spin' ? screen : ['intro', 'mode', 'signup'].includes(screen) ? 'intro' : 'off');
     const hs = html.includes('class="hs-l"');
     $app.innerHTML = `<div class="host${hs ? ' hs' : ''}">${html}</div>${!hs && screen !== 'home' && code && players.size < CONFIG.maxPlayers && !(current && current.game.live) && !(screen === 'results') ? `<div class="mini-qr"><span class="t">${esc(L('登島', 'JOIN'))}<b>${code}</b></span>${qrSvg()}</div>` : ''}`;
@@ -3004,6 +3102,7 @@ function startHost() {
   const hsHead = (g, kick) => `<p class="hs-kick">${esc(kick)}</p><h1 class="hs-title">${esc(LX(g.title))}</h1>`;
   function hsTop() {
     return `<div class="hs-top">${world ? `<button id="qual">${esc(world.isLow() ? L('畫質・省電', 'Graphics · saver') : L('畫質・高', 'Graphics · high'))}</button>` : ''}
+      <button id="bgm" aria-pressed="${BGM.on}">${esc(BGM.on ? L('音樂・開', 'Music · on') : L('音樂・關', 'Music · off'))}</button>
       <button data-lang="zh" aria-pressed="${LANG === 'zh'}">中文</button><button data-lang="en" aria-pressed="${LANG === 'en'}">EN</button>
 </div>`;
   }
@@ -3050,6 +3149,7 @@ function startHost() {
   // 面板共用的按鈕：redraw = 換語言／畫質後要重畫哪個畫面
   function hsWire(redraw) {
     $app.querySelectorAll('[data-lang]').forEach(b => b.onclick = () => { setLang(b.dataset.lang); list().forEach(p => send(p, {view: 'lang', lang: LANG})); redraw(); });
+    const mb = document.getElementById('bgm'); if (mb) mb.onclick = () => { bgmToggle(); redraw(); };
     const qb = document.getElementById('qual'); if (qb) qb.onclick = () => { world.setLow(!world.isLow()); redraw(); };
     const bb = document.getElementById('bots'); if (bb) bb.onclick = () => { addBot(); redraw(); };
     const qc = document.getElementById('qrClose'); if (qc) qc.onclick = () => { qrOff = true; redraw(); };
