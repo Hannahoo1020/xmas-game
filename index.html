@@ -1834,7 +1834,7 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>'
 const pick = a => a[Math.floor(Math.random() * a.length)];
 const shuffle = a => { const b = [...a]; for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; } return b; };
 const okPhoto = s => typeof s === 'string' && s.length < 300000 && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(s);
-const PREFIX = 'hannah-xmas-';
+const PREFIX = 'santa-island-xmas-';
 
 /* ---- 連線設定：STUN 找自己的對外位址，TURN 在直連失敗時轉傳 ---- */
 let iceCache = null;
@@ -3284,7 +3284,7 @@ ${Ld ? Ld.name : 'The host'} is choosing how to play`)}));
   }
 
   function intro(g, random, opt = {}) {
-    // 雙人對決：只要有兩個人以上就先問要怎麼比（Hannah 要求 2 人時也顯示）
+    // 雙人對決：只要有兩個人以上就先問要怎麼比（2 人時也要顯示）
     if (g.kind === 'duel' && !opt.ps && playable().length >= 2) return duelMode(g, random);
     screen = 'intro';
     const fromQueue = g.kind === 'duel' && !opt.ps;
