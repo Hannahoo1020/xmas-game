@@ -653,7 +653,6 @@ body.w3d:is([data-screen=home],[data-screen=intro],[data-screen=mode],[data-scre
 .pv-steps em{font-style:normal;width:24px;height:24px;border-radius:50%;background:var(--hs-soft);display:grid;place-items:center;font-size:12px;color:var(--ink-2);flex:none}
 .pv-steps .on em{background:var(--tone);color:#fff}
 .pv-steps small{margin-left:auto;font-size:12px;color:var(--ink-2)}
-.pv-or{display:flex;align-items:center;gap:10px;color:var(--ink-2);font-size:13px}.pv-or:before,.pv-or:after{content:"";flex:1;height:1px;background:rgba(43,33,64,.15)}
 form.pv .hs-btn.btn{border-radius:999px;box-shadow:none;background:var(--ink);color:#fff}
 .hs-steps{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:9px;counter-reset:s}
 .hs-steps li{display:flex;gap:12px;font-size:15px;line-height:1.55}
@@ -779,6 +778,21 @@ body.wk-lock .pad{height:100vh;height:100dvh;min-height:0;overflow:hidden;touch-
 .wk-pad .wk-go{min-height:64px;font-size:20px;flex:none}
 .wk-hint{margin:0 0 2px}
 @media (max-height:700px){.wk-card .hs-pills{display:none}.wk-card{padding:16px 18px}.wk-pad{padding:14px 14px 12px}}
+/* 一開始的選擇畫面；電腦上加入頁也用同樣寬度置中 */
+.gate .pv{flex:none;gap:18px}
+.gate .hs-desc{margin-bottom:20px}
+.gt-op{display:flex;align-items:center;gap:12px;width:100%;min-height:84px;padding:14px 18px 14px 22px;border:0;border-radius:20px;font:inherit;text-align:left;cursor:pointer;background:#fff;color:var(--ink);box-shadow:inset 0 0 0 1px rgba(43,33,64,.22);touch-action:manipulation}
+.gt-op+.gt-op{margin-top:12px}
+.gt-op span{flex:1;min-width:0}
+.gt-op b{display:block;font-weight:400;font-size:21px}
+.gt-op small{display:block;font-size:14px;line-height:1.45;margin-top:3px;color:var(--hs-ink2)}
+.gt-op.main{background:var(--ink);color:#fff;box-shadow:none}
+.gt-op.main small{color:rgba(255,255,255,.8)}
+.gt-op:active{transform:scale(.98)}
+.gt-op:focus-visible{outline:3px solid var(--go);outline-offset:3px}
+.gate .lang{align-self:center}
+.pv-btns #toGate{margin-top:6px}
+@media (min-width:760px){.gate .pv,.pad form.pv{max-width:460px;margin:0 auto}.pad form.pv{flex:none}}
 @media (prefers-reduced-motion:reduce){.wk-ring{animation:none}.wk-knob{transition:transform .12s}}
 </style>
 </head>
@@ -2099,11 +2113,34 @@ document.getElementById('snow').innerHTML = Array.from({length: 40}, () => {
   return `<i style="left:${Math.random()*100}%;width:${sz}px;height:${sz}px;opacity:${(.5 + Math.random() * .5).toFixed(2)};animation-duration:${8+Math.random()*10}s;animation-delay:-${Math.random()*18}s"></i>`;
 }).join('');
 
-// 手機直接打開網址（沒有房號）：讓他輸入房號；按「用這台開新房間」或加上 ?host 才會變成大螢幕
-const isPhone = matchMedia('(pointer: coarse)').matches && Math.min(innerWidth, innerHeight) < 760;
-if (roomFromUrl) startController(roomFromUrl.toUpperCase());
-else if (isPhone && !new URLSearchParams(location.search).has('host')) startController('');
-else startHost();
+// 一開始先問要創建還是加入，不再用裝置種類猜。
+// 例外：手機或平板掃 QR code（網址有房號）直接加入；大螢幕的「開測試手把」（&pad）也直接加入。
+// 電腦打開帶房號的網址多半是瀏覽器記住的舊網址，所以照樣先問，只把房號帶進「加入」。
+const isTouch = matchMedia('(pointer: coarse)').matches;
+if (roomFromUrl && (isTouch || new URLSearchParams(location.search).has('pad'))) startController(roomFromUrl.toUpperCase());
+else startGate();
+
+/* =========================================================
+   一開始的選擇：創建房間 / 加入房間
+   ========================================================= */
+function startGate() {
+  setLang(LANG);
+  const room = /^[A-Z]{4}$/i.test(roomFromUrl || '') ? roomFromUrl.toUpperCase() : '';
+  const go = '<svg class="ic" viewBox="0 0 28 28" aria-hidden="true"><path d="M11 7l7 7-7 7"/></svg>';
+  $app.innerHTML = `<div class="pad gate"><div class="stage"><div class="pv"><div class="hs-card">
+      <h1 class="hs-title">${esc(LX(CONFIG.title))}</h1>
+      <p class="hs-desc">${esc(L('這台裝置要做什麼？', 'What is this device for?'))}</p>
+      <button class="gt-op main" type="button" id="gtHost"><span><b>${esc(L('創建房間', 'Create a room'))}</b><small>${esc(L('這台當大螢幕，朋友掃 QR code 進來', 'Use this as the big screen. Friends scan the QR code'))}</small></span>${go}</button>
+      <button class="gt-op" type="button" id="gtJoin"><span><b>${esc(L('加入房間', 'Join a room') + (room ? ' ' + room : ''))}</b><small>${esc(room ? L('這台當搖桿，加入這個房間', 'Use this as a controller in this room') : L('這台當搖桿，輸入大螢幕上的房號', 'Use this as a controller. Enter the code on the big screen'))}</small></span>${go}</button>
+    </div><div class="lang"><button data-lang="zh" aria-pressed="${LANG === 'zh'}">中文</button><button data-lang="en" aria-pressed="${LANG === 'en'}">EN</button></div></div></div></div>`;
+  $app.querySelectorAll('[data-lang]').forEach(b => b.onclick = () => { setLang(b.dataset.lang); startGate(); });
+  document.getElementById('gtHost').onclick = () => {
+    try { history.replaceState(null, '', location.pathname); } catch {}   // 清掉舊房號，重新整理才不會又帶進來
+    startHost();
+    unlockAudio(); const a = audioCtx(); if (a) a.resume().then(bgmUpdate, () => {});   // 這一下點擊就能解鎖聲音
+  };
+  document.getElementById('gtJoin').onclick = () => startController(room);
+}
 
 /* =========================================================
    主畫面（投影機那台電腦）
@@ -3116,7 +3153,7 @@ function startHost() {
       <div class="mid"><div class="qrb">${qrSvg()}</div><div><p class="k">${esc(L('房號', 'Room'))}</p><span class="code">${code}</span><div class="n">${esc(full ? L('房間滿了', 'Room is full') : L(`${players.size} / ${CONFIG.maxPlayers} 人登島`, `${players.size} / ${CONFIG.maxPlayers} aboard`))}</div></div></div>
       <div class="perf"></div>
       <div class="foot"><small>${esc(L(`掃碼登島，或打開 ${site} 輸入房號`, `Scan, or open ${site} and enter the code`))}</small>
-      <div class="tools"><button id="bots" ${full ? 'disabled' : ''}>${esc(L('＋機器人', '+ Bot'))}</button>${list().some(p => p.bot) ? `<button id="clearbots">${esc(L('移除機器人', 'Remove bots'))}</button>` : ''}<a href="${esc(url)}" target="_blank">${esc(L('開測試手把', 'Test controller'))}</a></div>
+      <div class="tools"><button id="bots" ${full ? 'disabled' : ''}>${esc(L('＋機器人', '+ Bot'))}</button>${list().some(p => p.bot) ? `<button id="clearbots">${esc(L('移除機器人', 'Remove bots'))}</button>` : ''}<a href="${esc(url)}&pad" target="_blank">${esc(L('開測試手把', 'Test controller'))}</a></div>
       ${location.protocol === 'file:' ? `<small class="warn">${esc(L('現在是從電腦直接打開檔案，手機連不到，要放上網路才行。', 'Opened as a local file: phones cannot connect. Put it online first.'))}</small>` : ''}</div></div>`;
   }
   // 右邊面板可以收起來（記在這台電腦上）
@@ -3661,11 +3698,11 @@ function startController(code) {
       <label class="pv-lab" for="name">${esc(L('你的名字', 'Your name'))}</label><input id="name" class="pv-in" type="text" maxlength="10" placeholder="${esc(L('你的名字', 'Your name'))}" value="${esc(store.get('xmas-name'))}" autocomplete="off">
       ${needCode ? '' : `<p class="pv-lab">${esc(L('接下來', 'Next'))}</p><div class="pv-steps"><div class="on"><em>1</em>${esc(L('輸入名字', 'Enter your name'))}</div><div><em>2</em>${esc(L('選你的角色', 'Pick a character'))}<small>${esc(L('之後也能換', 'You can change it later'))}</small></div><div><em>3</em>${esc(L('看大螢幕開始玩', 'Watch the big screen'))}</div></div>`}
       </div><div class="pv-sp"></div><div class="pv-btns"><button class="hs-btn btn" type="submit">${esc(L('加入', 'Join'))}</button>
-      ${roomFromUrl ? '' : `<div class="pv-or">${esc(L('或', 'or'))}</div><button class="hs-btn light" type="button" id="newRoom">${esc(L('用這台開新房間（當大螢幕）', 'Open a new room here (big screen)'))}</button>`}</div></form>`);
+<button class="hs-btn light" type="button" id="toGate">${esc(L('返回', 'Back'))}</button></div></form>`);
     st.style.justifyContent = 'stretch';
     const rm = document.getElementById('room');
     if (rm) rm.oninput = () => { rm.value = rm.value.toUpperCase().replace(/[^A-Z]/g, ''); rm.classList.remove('bad'); };
-    const nr = document.getElementById('newRoom'); if (nr) nr.onclick = () => { location.search = '?host'; };
+    document.getElementById('toGate').onclick = () => { location.href = location.pathname; };   // 重新載入，回到「創建 / 加入」
     document.getElementById('f').onsubmit = e => {
       e.preventDefault();
       if (rm) {
