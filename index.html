@@ -791,7 +791,8 @@ body.wk-lock .pad{height:100vh;height:100dvh;min-height:0;overflow:hidden;touch-
 .gt-op:active{transform:scale(.98)}
 .gt-op:focus-visible{outline:3px solid var(--go);outline-offset:3px}
 .gate .lang{align-self:center}
-.pv-btns #toGate{margin-top:6px}
+.pv-exit{display:flex;gap:10px;width:100%;max-width:340px;margin-top:6px}.pv-btns .pv-exit{max-width:none}
+.pv-exit .hs-btn{flex:1;width:auto;min-height:52px;padding:0 12px;font-size:17px}
 @media (min-width:760px){.gate .pv,.pad form.pv{max-width:460px;margin:0 auto}.pad form.pv{flex:none}}
 @media (prefers-reduced-motion:reduce){.wk-ring{animation:none}.wk-knob{transition:transform .12s}}
 </style>
@@ -2117,7 +2118,9 @@ document.getElementById('snow').innerHTML = Array.from({length: 40}, () => {
 // 例外：手機或平板掃 QR code（網址有房號）直接加入；大螢幕的「開測試手把」（&pad）也直接加入。
 // 電腦打開帶房號的網址多半是瀏覽器記住的舊網址，所以照樣先問，只把房號帶進「加入」。
 const isTouch = matchMedia('(pointer: coarse)').matches;
-if (roomFromUrl && (isTouch || new URLSearchParams(location.search).has('pad'))) startController(roomFromUrl.toUpperCase());
+// ?new：從加入頁按「創建新房間」過來，直接開房；網址馬上清掉，重新整理或自動補完才不會又開一間
+if (new URLSearchParams(location.search).has('new')) { try { history.replaceState(null, '', location.pathname); } catch {} startHost(); }
+else if (roomFromUrl && (isTouch || new URLSearchParams(location.search).has('pad'))) startController(roomFromUrl.toUpperCase());
 else startGate();
 
 /* =========================================================
@@ -3655,6 +3658,9 @@ function startController(code) {
   const linkPaint = () => { const el = document.getElementById('hdLink'); if (!el) return; el.textContent = linkTxt(); el.classList.toggle('bad', !(conn && conn.open && linkMs != null && performance.now() - lastPong < 8000)); };
   setInterval(() => { sendC({t: 'ping', ts: performance.now()}); linkPaint(); }, 3000);
 
+  // 加入、連線中、連不上、斷線、被移出：每一頁都有出路，不會卡在失效的房間連結
+  const exits = () => `<div class="pv-exit"><button class="hs-btn light" type="button" data-exit="gate">${esc(L('返回上頁', 'Back'))}</button><button class="hs-btn light" type="button" data-exit="new">${esc(L('創建新房間', 'New room'))}</button></div>`;
+  $app.addEventListener('click', e => { const b = e.target.closest('[data-exit]'); if (b) location.href = location.pathname + (b.dataset.exit === 'new' ? '?new' : ''); });
   const shell = inner => {
     $app.innerHTML = `<div class="pad"><header>${me ? `${avHTML(me, 'sm')}<span class="hd-nm">${esc(me.name)}</span>` : `<span class="hd-ic">★</span><span class="hd-nm">${esc(LX(CONFIG.title))}</span>`}${code ? `<span class="hd-pl hd-link" id="hdLink"></span>` : ''}</header><div class="stage">${inner}</div></div>`;
     linkPaint();
@@ -3698,11 +3704,10 @@ function startController(code) {
       <label class="pv-lab" for="name">${esc(L('你的名字', 'Your name'))}</label><input id="name" class="pv-in" type="text" maxlength="10" placeholder="${esc(L('你的名字', 'Your name'))}" value="${esc(store.get('xmas-name'))}" autocomplete="off">
       ${needCode ? '' : `<p class="pv-lab">${esc(L('接下來', 'Next'))}</p><div class="pv-steps"><div class="on"><em>1</em>${esc(L('輸入名字', 'Enter your name'))}</div><div><em>2</em>${esc(L('選你的角色', 'Pick a character'))}<small>${esc(L('之後也能換', 'You can change it later'))}</small></div><div><em>3</em>${esc(L('看大螢幕開始玩', 'Watch the big screen'))}</div></div>`}
       </div><div class="pv-sp"></div><div class="pv-btns"><button class="hs-btn btn" type="submit">${esc(L('加入', 'Join'))}</button>
-<button class="hs-btn light" type="button" id="toGate">${esc(L('返回', 'Back'))}</button></div></form>`);
+${exits()}</div></form>`);
     st.style.justifyContent = 'stretch';
     const rm = document.getElementById('room');
     if (rm) rm.oninput = () => { rm.value = rm.value.toUpperCase().replace(/[^A-Z]/g, ''); rm.classList.remove('bad'); };
-    document.getElementById('toGate').onclick = () => { location.href = location.pathname; };   // 重新載入，回到「創建 / 加入」
     document.getElementById('f').onsubmit = e => {
       e.preventDefault();
       if (rm) {
@@ -3808,7 +3813,7 @@ function startController(code) {
      每一步顯示在畫面上；卡住超過 12 秒就自動重試，重試 3 次都不行再請玩家換網路 */
   let tries = 0, attempt = 0, watchdog = null;
   const step = (n, zh, en) => shell(`<p class="msg">${esc(L('連線中…', 'Connecting…'))}</p>
-    <p class="muted" style="margin:0">${n}/3 ${esc(L(zh, en))}${tries ? esc(L(`（第 ${tries + 1} 次）`, ` (try ${tries + 1})`)) : ''}</p>`);
+    <p class="muted" style="margin:0">${n}/3 ${esc(L(zh, en))}${tries ? esc(L(`（第 ${tries + 1} 次）`, ` (try ${tries + 1})`)) : ''}</p>${exits()}`);
   async function connect(fresh) {
     if (fresh !== false) tries = 0;
     wantConn = true;
@@ -3842,11 +3847,11 @@ function startController(code) {
     attempt++; wantConn = false; peer && peer.destroy();
     shell(`<p class="msg">${esc(L('連不上大螢幕', 'Can’t reach the big screen'))}</p>
       <p class="muted" style="margin:0;max-width:300px">${esc(L('把手機連到跟電腦同一個 Wi-Fi（關掉行動數據），再按重試。', 'Join the same Wi-Fi as the computer (turn off mobile data), then retry.'))}</p>
-      <button class="btn" id="re">${esc(L('重試', 'Retry'))}</button>`);
+      <button class="btn" id="re">${esc(L('重試', 'Retry'))}</button>${exits()}`);
     document.getElementById('re').onclick = () => connect();
   }
   function lost() {
-    shell(`<p class="msg">${esc(L('斷線了', 'Disconnected'))}</p><button class="btn" id="re">${esc(L('重新連線', 'Reconnect'))}</button>`);
+    shell(`<p class="msg">${esc(L('斷線了', 'Disconnected'))}</p><button class="btn" id="re">${esc(L('重新連線', 'Reconnect'))}</button>${exits()}`);
     document.getElementById('re').onclick = () => connect();
   }
   /* 手機切回前景時（例如去回 LINE、鎖屏後），斷了就自動接回 */
@@ -4103,7 +4108,7 @@ function startController(code) {
       case 'retry': kicked = true; picking = false; peer && peer.destroy(); askName(m.text); return;
       case 'kicked': {
         kicked = true; me = null; picking = false; myChar = ''; myPhoto = ''; store.set('xmas3d-char', ''); store.set('xmas3d-photo', '');
-        shell(`<p class="msg">${esc(L('你被移出房間了', 'You were removed from the room'))}</p><button class="btn ghost wide" id="back">${esc(L('重新加入', 'Join again'))}</button>`);
+        shell(`<p class="msg">${esc(L('你被移出房間了', 'You were removed from the room'))}</p><button class="btn ghost wide" id="back">${esc(L('重新加入', 'Join again'))}</button>${exits()}`);
         document.getElementById('back').onclick = () => { peer && peer.destroy(); askName(); };
         return;
       }
